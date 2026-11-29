@@ -89,7 +89,13 @@ fun GoogleDriveBackupSection(
                 Identity.getAuthorizationClient(context)
                     .getAuthorizationResultFromIntent(result.data)
             }.onSuccess { authorizationResult ->
-                executeAction(authorizationResult.accessToken)
+                val token = authorizationResult.accessToken
+                if (token.isNullOrBlank()) {
+                    authError = "Google tidak memberikan access token. Coba otorisasi ulang."
+                    pendingAction = null
+                } else {
+                    executeAction(token)
+                }
             }.onFailure {
                 authError = it.localizedMessage ?: "Otorisasi Google Drive gagal."
                 pendingAction = null
@@ -120,7 +126,13 @@ fun GoogleDriveBackupSection(
                         )
                     }
                 } else {
-                    executeAction(authorizationResult.accessToken)
+                    val token = authorizationResult.accessToken
+                    if (token.isNullOrBlank()) {
+                        authError = "Google tidak memberikan access token. Coba otorisasi ulang."
+                        pendingAction = null
+                    } else {
+                        executeAction(token)
+                    }
                 }
             }
             .addOnFailureListener {
@@ -176,8 +188,7 @@ fun GoogleDriveBackupSection(
             authError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-            if (state.restoreSummary != null) {
-                val summary = state.restoreSummary
+            state.restoreSummary?.let { summary ->
                 Text(
                     "Data dipulihkan: ${summary.meterCount} meter, ${summary.readingCount} pembacaan, " +
                         "${summary.purchaseCount} pembelian, ${summary.tariffCount} tarif.",
