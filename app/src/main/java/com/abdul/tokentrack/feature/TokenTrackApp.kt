@@ -235,7 +235,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                         RadialFabAction(
                             label = "Scan meter",
                             icon = Icons.Default.CameraAlt,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-164).dp)
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-174).dp)
                         ) {
                             isFabExpanded = false
                             showMeterScanner = true
@@ -243,7 +243,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                         RadialFabAction(
                             label = "Input manual",
                             icon = Icons.Default.Edit,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-64).dp, y = (-104).dp)
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-72).dp, y = (-110).dp)
                         ) {
                             isFabExpanded = false
                             showReading = true
@@ -251,7 +251,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                         RadialFabAction(
                             label = "Beli token",
                             icon = Icons.Default.Bolt,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-44).dp)
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-46).dp)
                         ) {
                             isFabExpanded = false
                             showPurchase = true
@@ -839,21 +839,27 @@ private fun RadialFabAction(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(28.dp))
+            .height(44.dp)
+            .clip(RoundedCornerShape(24.dp))
             .clickable(onClick = onClick)
-            .background(Color.White.copy(alpha = 0.98f))
+            .background(Color.White)
             .padding(end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .background(PrimaryBlue),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = label, tint = Color.White)
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = Color.White,
+                modifier = Modifier.size(21.dp)
+            )
         }
         Text(
             text = label,
