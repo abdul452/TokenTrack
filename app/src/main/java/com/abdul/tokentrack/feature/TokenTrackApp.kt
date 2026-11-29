@@ -1362,7 +1362,7 @@ private fun DashboardContentPreview() {
                 estimatedValue = "—",
                 transactions = listOf(TransactionRowUi("Pembelian token", "Dibeli: 27 Nov 2026 • Rp100.000", "+68,5 kWh", true, 1L, "preview-purchase"))
             ),
-            googleAccountName = null,
+            googleAccountName = "Abdul Salim",
             onAddPurchase = {},
             onAddReading = {},
             onScanMeter = {}
