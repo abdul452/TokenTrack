@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
@@ -387,7 +388,7 @@ private fun DashboardContent(
             TopAppBar(title = {
                 Column {
                     Text("Halo, ${googleAccountName ?: state.meterName} 👋", style = MaterialTheme.typography.titleLarge)
-                    Text("Pantau penggunaan listrikmu", style = MaterialTheme.typography.bodySmall)
+                    Text("Ringkasan listrik rumahmu", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             })
         },
@@ -395,7 +396,7 @@ private fun DashboardContent(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { BalanceHero(state) }
@@ -405,7 +406,13 @@ private fun DashboardContent(
                     MetricCard("Rata-rata harian", state.averageDaily, SoftGreen, Modifier.weight(1f))
                 }
             }
-            item { Text("Aksi cepat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            item {
+                Text(
+                    "Aksi cepat",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickActionCard("Beli token", Icons.Default.Bolt, Modifier.weight(1f), onAddPurchase)
@@ -413,7 +420,24 @@ private fun DashboardContent(
                     QuickActionCard("Input manual", Icons.Default.Edit, Modifier.weight(1f), onAddReading)
                 }
             }
-            item { Text("Transaksi terbaru", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Transaksi terbaru",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "4 terakhir",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             if (state.transactions.isEmpty()) {
                 item { Text("Belum ada transaksi. Mulai dengan mencatat pembelian token atau pembacaan meter.") }
             } else {
@@ -438,7 +462,7 @@ private fun QuickActionCard(
         colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF3FC))
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(vertical = 13.dp, horizontal = 4.dp),
+            Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(vertical = 13.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
@@ -448,7 +472,13 @@ private fun QuickActionCard(
             ) {
                 Icon(icon, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(21.dp))
             }
-            Text(title, style = MaterialTheme.typography.labelSmall, color = Navy, maxLines = 1)
+            Text(
+                title,
+                style = MaterialTheme.typography.labelSmall,
+                color = Navy,
+                maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
     }
 }
@@ -460,12 +490,18 @@ private fun BalanceHero(state: TokenTrackUiState) {
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Navy)
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("ESTIMASI SALDO SEKARANG", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelMedium)
                 Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFFFFD166), modifier = Modifier.size(22.dp))
             }
-            Text(state.projectedBalance, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(
+                state.projectedBalance,
+                color = Color.White,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
             Text("Saldo aktual terakhir: ${state.actualBalance}", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.bodySmall)
             Row {
                 Column(Modifier.weight(1f)) {
@@ -477,7 +513,11 @@ private fun BalanceHero(state: TokenTrackUiState) {
                     Text(state.estimatedValue, color = Color.White, style = MaterialTheme.typography.titleMedium)
                 }
             }
-            Text("Saldo proyeksi dihitung dari pembacaan terakhir, pembelian setelahnya, dan rata-rata pemakaian.", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
+            Text(
+                "Perkiraan berdasarkan pembacaan terakhir, pembelian token, dan rata-rata pemakaian.",
+                color = Color(0xFFC7D5E8),
+                style = MaterialTheme.typography.labelSmall
+            )
         }
     }
 }
@@ -1322,7 +1362,7 @@ private fun DashboardContentPreview() {
                 estimatedValue = "—",
                 transactions = listOf(TransactionRowUi("Pembelian token", "Dibeli: 27 Nov 2026 • Rp100.000", "+68,5 kWh", true, 1L, "preview-purchase"))
             ),
-            googleAccountName = null,
+            googleAccountName = "Abdul Salim",
             onAddPurchase = {},
             onAddReading = {},
             onScanMeter = {}
