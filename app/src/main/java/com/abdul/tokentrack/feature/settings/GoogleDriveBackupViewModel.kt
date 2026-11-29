@@ -20,7 +20,8 @@ data class GoogleDriveBackupUiState(
     val isBusy: Boolean = false,
     val message: String? = null,
     val error: String? = null,
-    val restoreSummary: BackupRestoreSummary? = null
+    val restoreSummary: BackupRestoreSummary? = null,
+    val googleAccountName: String? = null
 )
 
 @HiltViewModel
@@ -31,6 +32,17 @@ class GoogleDriveBackupViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GoogleDriveBackupUiState())
     val uiState: StateFlow<GoogleDriveBackupUiState> = _uiState.asStateFlow()
+
+    fun loadGoogleAccountName(accessToken: String) {
+        viewModelScope.launch {
+            runCatching { driveManager.getGoogleAccountName(accessToken) }
+                .onSuccess { name ->
+                    if (!name.isNullOrBlank()) {
+                        _uiState.update { it.copy(googleAccountName = name) }
+                    }
+                }
+        }
+    }
 
     fun loadBackups(accessToken: String) {
         viewModelScope.launch {
