@@ -41,6 +41,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.Text as MlKitText
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.abdul.tokentrack.R
 import com.abdul.tokentrack.feature.ocr.MeterOcrParser
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
