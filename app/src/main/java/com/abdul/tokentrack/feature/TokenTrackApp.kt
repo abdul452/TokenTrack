@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -190,7 +191,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                         RadialFabAction(
                             label = "Scan meter",
                             icon = Icons.Default.CameraAlt,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-164).dp)
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-166).dp)
                         ) {
                             isFabExpanded = false
                             showMeterScanner = true
@@ -198,7 +199,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                         RadialFabAction(
                             label = "Input manual",
                             icon = Icons.Default.Edit,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-64).dp, y = (-104).dp)
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-72).dp, y = (-106).dp)
                         ) {
                             isFabExpanded = false
                             showReading = true
@@ -206,7 +207,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                         RadialFabAction(
                             label = "Beli token",
                             icon = Icons.Default.Bolt,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-44).dp)
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-46).dp)
                         ) {
                             isFabExpanded = false
                             showPurchase = true
@@ -739,28 +740,30 @@ private fun RadialFabAction(
 ) {
     Row(
         modifier = modifier
+            .width(164.dp)
             .clip(RoundedCornerShape(28.dp))
             .clickable(onClick = onClick)
             .background(Color.White.copy(alpha = 0.98f))
-            .padding(end = 12.dp),
+            .padding(start = 12.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelMedium,
+            color = Navy,
+            maxLines = 1
+        )
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .background(PrimaryBlue),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = label, tint = Color.White)
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = Navy,
-            maxLines = 1
-        )
     }
 }
 
@@ -774,11 +777,11 @@ private fun RadialFabMenuPreview() {
         ) {
             Box(modifier = Modifier.size(270.dp, 230.dp), contentAlignment = Alignment.BottomEnd) {
                 RadialFabAction("Scan meter", Icons.Default.CameraAlt,
-                    Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-164).dp)) {}
+                    Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-166).dp)) {}
                 RadialFabAction("Input manual", Icons.Default.Edit,
-                    Modifier.align(Alignment.BottomEnd).offset(x = (-64).dp, y = (-104).dp)) {}
+                    Modifier.align(Alignment.BottomEnd).offset(x = (-72).dp, y = (-106).dp)) {}
                 RadialFabAction("Beli token", Icons.Default.Bolt,
-                    Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-44).dp)) {}
+                    Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-46).dp)) {}
                 FloatingActionButton(onClick = {}, containerColor = PrimaryBlue, contentColor = Color.White) {
                     Icon(Icons.Default.Close, contentDescription = null)
                 }
