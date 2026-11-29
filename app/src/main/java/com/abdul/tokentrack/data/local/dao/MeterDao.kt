@@ -18,6 +18,9 @@ interface MeterDao {
     @Query("SELECT * FROM meters ORDER BY name")
     suspend fun getAllForBackup(): List<MeterEntity>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(meters: List<MeterEntity>)
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(meter: MeterEntity)
 
