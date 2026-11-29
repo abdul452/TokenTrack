@@ -21,6 +21,9 @@ interface TokenPurchaseDao {
     @Query("SELECT * FROM token_purchases ORDER BY purchasedAtEpochMillis ASC")
     suspend fun getAllForBackup(): List<TokenPurchaseEntity>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(purchases: List<TokenPurchaseEntity>)
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(purchase: TokenPurchaseEntity)
 
