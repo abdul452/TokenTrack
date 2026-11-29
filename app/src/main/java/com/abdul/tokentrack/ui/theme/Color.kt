@@ -2,10 +2,10 @@ package com.abdul.tokentrack.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val PrimaryBlue = Color(0xFF0878D1)
-val SecondaryBlue = Color(0xFF1677C8)
-val Navy = Color(0xFF142D50)
-val AppBackground = Color(0xFFF5F7FA)
+val PrimaryBlue = Color(0xFF2387D9)
+val SecondaryBlue = Color(0xFF2387D9)
+val Navy = Color(0xFF0D3B66)
+val AppBackground = Color(0xFFF5F8FC)
 val SurfaceWhite = Color(0xFFFFFFFF)
 val SoftBlue = Color(0xFFEAF3FC)
 val SoftGreen = Color(0xFFEAF8F2)
