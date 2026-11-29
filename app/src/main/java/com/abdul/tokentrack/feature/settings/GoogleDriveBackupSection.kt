@@ -116,7 +116,12 @@ fun GoogleDriveBackupSection(
         pendingAction = action
         authError = null
         val request = AuthorizationRequest.builder()
-            .setRequestedScopes(\n                listOf(\n                    Scope(GoogleDriveBackupManager.APP_DATA_SCOPE),\n                    Scope(GoogleDriveBackupManager.USERINFO_PROFILE_SCOPE)\n                )\n            )
+            .setRequestedScopes(
+                listOf(
+                    Scope(GoogleDriveBackupManager.APP_DATA_SCOPE),
+                    Scope(GoogleDriveBackupManager.USERINFO_PROFILE_SCOPE)
+                )
+            )
             .build()
         Identity.getAuthorizationClient(context)
             .authorize(request)
