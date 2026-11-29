@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="800" viewBox="0 0 360 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#062B50"/><stop offset="1" stop-color="#0D3B66"/></linearGradient><linearGradient id="wave1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#126CB2"/><stop offset="1" stop-color="#2387D9"/></linearGradient><linearGradient id="wave2" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#07528E"/><stop offset="1" stop-color="#0B72BC"/></linearGradient></defs>
+<rect width="360" height="800" rx="28" fill="url(#bg)"/>
+<text x="26" y="34" font-family="Arial,sans-serif" font-size="13" fill="#FFFFFF">21.30</text><circle cx="293" cy="27" r="4" fill="#FFFFFF"/><path d="M307 23 l7 0 0 8 h-7z M321 20 l7 0 0 11 h-7z" fill="#FFFFFF"/>
+<g transform="translate(126 260)">
+<rect x="0" y="0" width="108" height="132" rx="27" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+<path d="M27 17 H81 M27 111 H42 M66 111 H81" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+<path d="M65 34 L34 77 Q32 81 38 82 L52 82 L42 111 L82 64 Q85 59 78 59 L61 59 Z" fill="#FFD166"/>
+</g>
+<text x="180" y="452" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#FFFFFF">TokenTrack</text>
+<text x="180" y="500" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#FFFFFF">Pantau energi,</text><text x="180" y="524" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#FFFFFF">kendalikan penggunaan.</text>
+<path d="M0 678 C55 653 91 656 142 678 C207 707 261 680 360 623 L360 800 L0 800Z" fill="url(#wave2)"/>
+<path d="M0 704 C64 678 100 695 157 709 C225 727 278 675 360 661 L360 800 L0 800Z" fill="url(#wave1)"/>
+<path d="M0 747 C73 717 117 738 177 750 C247 764 297 723 360 707 L360 800 L0 800Z" fill="#07528E" opacity=".55"/>
+<rect x="143" y="776" width="74" height="5" rx="3" fill="#FFFFFF"/>
+<text x="180" y="758" font-family="Arial,sans-serif" font-size="8" fill="#D7E8F8" text-anchor="middle">SPLASH PREVIEW • illustrative mockup</text>
+</svg>
