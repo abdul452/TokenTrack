@@ -53,8 +53,8 @@ class GoogleDriveBackupViewModel @Inject constructor(
             runCatching {
                 val json = exporter.exportToJson().getOrThrow()
                 driveManager.createBackup(accessToken, json)
-            }.onSuccess {
-                val files = driveManager.listBackups(accessToken)
+                driveManager.listBackups(accessToken)
+            }.onSuccess { files ->
                 _uiState.update {
                     it.copy(
                         backups = files,
