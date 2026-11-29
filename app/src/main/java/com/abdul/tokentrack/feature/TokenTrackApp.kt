@@ -249,7 +249,17 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                 )
             }
             composable("reports") { ReportsContent(state) }
-            composable("settings") { SettingsContent(state, onEditTariff = { showTariff = true }) }
+            composable("settings") {
+                SettingsContent(
+                    state = state,
+                    onEditTariff = { showTariff = true },
+                    onGoogleAccountNameChanged = { name ->
+                        googleAccountName = name
+                        context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE)
+                            .edit().putString("google_account_name", name).apply()
+                    }
+                )
+            }
             }
             AnimatedVisibility(
                 visible = isFabExpanded,
@@ -366,7 +376,7 @@ private fun DashboardContent(
         topBar = {
             TopAppBar(title = {
                 Column {
-                    Text("Halo, ${state.meterName} 👋", style = MaterialTheme.typography.titleLarge)
+                    Text("Halo, ${googleAccountName ?: state.meterName} 👋", style = MaterialTheme.typography.titleLarge)
                     Text("Pantau penggunaan listrikmu", style = MaterialTheme.typography.bodySmall)
                 }
             })
@@ -604,7 +614,7 @@ private fun MonthlyReportCard(report: MonthlyReportRowUi) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsContent(state: TokenTrackUiState, onEditTariff: () -> Unit) {
+private fun SettingsContent(\n    state: TokenTrackUiState,\n    onEditTariff: () -> Unit,\n    onGoogleAccountNameChanged: (String) -> Unit\n) {
     Scaffold(topBar = { TopAppBar(title = { Text("Pengaturan") }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Meter aktif", style = MaterialTheme.typography.titleMedium)
@@ -617,7 +627,7 @@ private fun SettingsContent(state: TokenTrackUiState, onEditTariff: () -> Unit) 
                 }
             }
             Text("Penyimpanan lokal: aktif (offline)", style = MaterialTheme.typography.bodyMedium)
-            GoogleDriveBackupSection()
+            GoogleDriveBackupSection(onGoogleAccountNameChanged = onGoogleAccountNameChanged)
         }
     }
 }
