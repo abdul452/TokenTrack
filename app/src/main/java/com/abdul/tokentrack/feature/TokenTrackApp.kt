@@ -1,6 +1,8 @@
 package com.abdul.tokentrack.feature
 
 import android.Manifest
+import android.app.Activity
+import android.graphics.Color as AndroidColor
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.camera.core.CameraSelector
@@ -11,6 +13,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ExperimentalGetImage
@@ -33,6 +36,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.concurrent.Executors
+import kotlinx.coroutines.delay
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.Text as MlKitText
@@ -95,16 +99,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -138,6 +147,29 @@ private val tabs = listOf(
 @Composable
 fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    var showBrandedSplash by remember { mutableStateOf(true) }
+    val rootView = LocalView.current
+
+    LaunchedEffect(Unit) {
+        delay(1_300)
+        showBrandedSplash = false
+    }
+
+    SideEffect {
+        val window = (rootView.context as? Activity)?.window
+        window?.statusBarColor = if (showBrandedSplash) AndroidColor.rgb(13, 59, 102) else AndroidColor.rgb(245, 248, 252)
+        window?.navigationBarColor = if (showBrandedSplash) AndroidColor.rgb(13, 59, 102) else AndroidColor.rgb(245, 248, 252)
+        window?.let {
+            val controller = WindowCompat.getInsetsController(it, rootView)
+            controller.isAppearanceLightStatusBars = !showBrandedSplash
+            controller.isAppearanceLightNavigationBars = !showBrandedSplash
+        }
+    }
+
+    if (showBrandedSplash) {
+        TokenTrackBrandedSplash()
+        return
+    }
     val context = LocalContext.current
     var googleAccountName by remember {
         mutableStateOf(
@@ -1343,6 +1375,95 @@ private fun ReadingDialog(
             onDismiss = { showDatePicker = false },
             onDateSelected = { recordedDate = it; showDatePicker = false }
         )
+    }
+}
+
+@Composable
+private fun TokenTrackBrandedSplash() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Navy)
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(190.dp)
+                .align(Alignment.BottomCenter)
+        ) {
+            val w = size.width
+            val h = size.height
+
+            val backWave = Path().apply {
+                moveTo(0f, h * 0.42f)
+                cubicTo(w * 0.22f, h * 0.18f, w * 0.34f, h * 0.82f, w * 0.58f, h * 0.62f)
+                cubicTo(w * 0.76f, h * 0.48f, w * 0.86f, h * 0.16f, w, h * 0.08f)
+                lineTo(w, h)
+                lineTo(0f, h)
+                close()
+            }
+            drawPath(
+                backWave,
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFF07599B), Color(0xFF086DB5)),
+                    startY = 0f,
+                    endY = h
+                )
+            )
+
+            val frontWave = Path().apply {
+                moveTo(0f, h * 0.68f)
+                cubicTo(w * 0.20f, h * 0.48f, w * 0.34f, h * 0.78f, w * 0.54f, h * 0.82f)
+                cubicTo(w * 0.75f, h * 0.88f, w * 0.84f, h * 0.56f, w, h * 0.43f)
+                lineTo(w, h)
+                lineTo(0f, h)
+                close()
+            }
+            drawPath(
+                frontWave,
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFF0878C9), Color(0xFF00549A)),
+                    startY = h * 0.35f,
+                    endY = h
+                )
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(y = (-12).dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_splash_logo),
+                contentDescription = "TokenTrack",
+                modifier = Modifier.size(120.dp)
+            )
+            Text(
+                text = "TokenTrack",
+                color = Color.White,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "Pantau energi,\nkendalikan penggunaan.",
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                lineHeight = 25.sp
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 780)
+@Composable
+private fun TokenTrackBrandedSplashPreview() {
+    TokenTrackTheme {
+        TokenTrackBrandedSplash()
     }
 }
 
