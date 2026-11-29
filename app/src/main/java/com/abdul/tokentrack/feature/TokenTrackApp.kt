@@ -1,6 +1,7 @@
 package com.abdul.tokentrack.feature
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -136,6 +137,13 @@ private val tabs = listOf(
 @Composable
 fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    var googleAccountName by remember {
+        mutableStateOf(
+            context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE)
+                .getString("google_account_name", null)
+        )
+    }
     val navController = rememberNavController()
     var showPurchase by rememberSaveable { mutableStateOf(false) }
     var isFabExpanded by rememberSaveable { mutableStateOf(false) }
@@ -236,6 +244,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
             composable("dashboard") {
                 DashboardContent(
                     state = state,
+                    googleAccountName = googleAccountName,
                     onAddPurchase = { showPurchase = true },
                     onAddReading = { showReading = true },
                     onScanMeter = { showMeterScanner = true }
@@ -368,6 +377,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
 @Composable
 private fun DashboardContent(
     state: TokenTrackUiState,
+    googleAccountName: String?,
     onAddPurchase: () -> Unit,
     onAddReading: () -> Unit,
     onScanMeter: () -> Unit
@@ -614,7 +624,11 @@ private fun MonthlyReportCard(report: MonthlyReportRowUi) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsContent(\n    state: TokenTrackUiState,\n    onEditTariff: () -> Unit,\n    onGoogleAccountNameChanged: (String) -> Unit\n) {
+private fun SettingsContent(
+    state: TokenTrackUiState,
+    onEditTariff: () -> Unit,
+    onGoogleAccountNameChanged: (String) -> Unit
+) {
     Scaffold(topBar = { TopAppBar(title = { Text("Pengaturan") }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Meter aktif", style = MaterialTheme.typography.titleMedium)
