@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,7 +111,7 @@ fun GoogleDriveBackupSection(
         pendingAction = action
         authError = null
         val request = AuthorizationRequest.builder()
-            .setRequestedScopes(listOf(Scope(GoogleDriveBackupManager.APP_DATA_SCOPE)))
+            .setRequestedScopes(\n                listOf(\n                    Scope(GoogleDriveBackupManager.APP_DATA_SCOPE),\n                    Scope(GoogleDriveBackupManager.USERINFO_PROFILE_SCOPE)\n                )\n            )
             .build()
         Identity.getAuthorizationClient(context)
             .authorize(request)
