@@ -60,10 +60,14 @@ private sealed interface PendingBackupAction {
 @Composable
 fun GoogleDriveBackupSection(
     modifier: Modifier = Modifier,
+    onGoogleAccountNameChanged: (String) -> Unit = {},
     viewModel: GoogleDriveBackupViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    LaunchedEffect(state.googleAccountName) {
+        state.googleAccountName?.let(onGoogleAccountNameChanged)
+    }
     var accessToken by remember { mutableStateOf<String?>(null) }
     var pendingAction by remember { mutableStateOf<PendingBackupAction?>(null) }
     var authError by remember { mutableStateOf<String?>(null) }
@@ -72,6 +76,7 @@ fun GoogleDriveBackupSection(
 
     fun executeAction(token: String) {
         accessToken = token
+        viewModel.loadGoogleAccountName(token)
         when (val action = pendingAction) {
             PendingBackupAction.Load -> viewModel.loadBackups(token)
             PendingBackupAction.Create -> viewModel.createBackup(token)
