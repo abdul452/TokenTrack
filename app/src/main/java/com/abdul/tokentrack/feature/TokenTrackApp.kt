@@ -227,34 +227,45 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
         },
         floatingActionButton = {
             if (!state.requiresSetup) {
-                Box(
-                    modifier = Modifier.size(width = 270.dp, height = 230.dp),
-                    contentAlignment = Alignment.BottomEnd
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (isFabExpanded) {
-                        RadialFabAction(
-                            label = "Scan meter",
-                            icon = Icons.Default.CameraAlt,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-164).dp)
+                    AnimatedVisibility(visible = isFabExpanded) {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            isFabExpanded = false
-                            showMeterScanner = true
-                        }
-                        RadialFabAction(
-                            label = "Input manual",
-                            icon = Icons.Default.Edit,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-64).dp, y = (-104).dp)
-                        ) {
-                            isFabExpanded = false
-                            showReading = true
-                        }
-                        RadialFabAction(
-                            label = "Beli token",
-                            icon = Icons.Default.Bolt,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-44).dp)
-                        ) {
-                            isFabExpanded = false
-                            showPurchase = true
+                            androidx.compose.material3.ExtendedFloatingActionButton(
+                                onClick = {
+                                    isFabExpanded = false
+                                    showMeterScanner = true
+                                },
+                                icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                                text = { Text("Scan meter") },
+                                containerColor = Color.White,
+                                contentColor = Navy
+                            )
+                            androidx.compose.material3.ExtendedFloatingActionButton(
+                                onClick = {
+                                    isFabExpanded = false
+                                    showReading = true
+                                },
+                                icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                text = { Text("Input manual") },
+                                containerColor = Color.White,
+                                contentColor = Navy
+                            )
+                            androidx.compose.material3.ExtendedFloatingActionButton(
+                                onClick = {
+                                    isFabExpanded = false
+                                    showPurchase = true
+                                },
+                                icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
+                                text = { Text("Beli token") },
+                                containerColor = Color.White,
+                                contentColor = Navy
+                            )
                         }
                     }
                     FloatingActionButton(
@@ -831,56 +842,52 @@ private fun SetupDialog(onSave: (String, String, Long) -> Unit) {
 }
 
 @Composable
-private fun RadialFabAction(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(28.dp))
-            .clickable(onClick = onClick)
-            .background(Color.White.copy(alpha = 0.98f))
-            .padding(end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(PrimaryBlue),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = label, tint = Color.White)
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = Navy,
-            maxLines = 1
-        )
-    }
-}
-
 @Preview(showBackground = true, backgroundColor = 0xFFF3F5F8)
-@Composable
-private fun RadialFabMenuPreview() {
+private fun NativeFabMenuPreview() {
     TokenTrackTheme {
+        var expanded by rememberSaveable { mutableStateOf(true) }
         Box(
-            modifier = Modifier.fillMaxWidth().height(260.dp).background(Color(0xFFF3F5F8)),
+            modifier = Modifier.fillMaxWidth().height(320.dp).background(Color(0xFFF3F5F8)),
             contentAlignment = Alignment.BottomEnd
         ) {
-            Box(modifier = Modifier.size(270.dp, 230.dp), contentAlignment = Alignment.BottomEnd) {
-                RadialFabAction("Scan meter", Icons.Default.CameraAlt,
-                    Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-164).dp)) {}
-                RadialFabAction("Input manual", Icons.Default.Edit,
-                    Modifier.align(Alignment.BottomEnd).offset(x = (-64).dp, y = (-104).dp)) {}
-                RadialFabAction("Beli token", Icons.Default.Bolt,
-                    Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-44).dp)) {}
-                FloatingActionButton(onClick = {}, containerColor = PrimaryBlue, contentColor = Color.White) {
-                    Icon(Icons.Default.Close, contentDescription = null)
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (expanded) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        androidx.compose.material3.ExtendedFloatingActionButton(
+                            onClick = { expanded = false },
+                            icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                            text = { Text("Scan meter") },
+                            containerColor = Color.White,
+                            contentColor = Navy
+                        )
+                        androidx.compose.material3.ExtendedFloatingActionButton(
+                            onClick = { expanded = false },
+                            icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                            text = { Text("Input manual") },
+                            containerColor = Color.White,
+                            contentColor = Navy
+                        )
+                        androidx.compose.material3.ExtendedFloatingActionButton(
+                            onClick = { expanded = false },
+                            icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
+                            text = { Text("Beli token") },
+                            containerColor = Color.White,
+                            contentColor = Navy
+                        )
+                    }
+                }
+                FloatingActionButton(
+                    onClick = { expanded = !expanded },
+                    containerColor = PrimaryBlue,
+                    contentColor = Color.White
+                ) {
+                    Icon(if (expanded) Icons.Default.Close else Icons.Default.Add, contentDescription = null)
                 }
             }
         }
