@@ -24,6 +24,15 @@ data class DriveBackupFile(
  */
 @Singleton
 class GoogleDriveBackupManager @Inject constructor() {
+    suspend fun getGoogleAccountName(accessToken: String): String? = withContext(Dispatchers.IO) {
+        val response = request(
+            method = "GET",
+            url = "https://www.googleapis.com/oauth2/v3/userinfo",
+            accessToken = accessToken
+        )
+        JSONObject(response).optString("name").takeIf { it.isNotBlank() }
+    }
+
     suspend fun listBackups(accessToken: String): List<DriveBackupFile> = withContext(Dispatchers.IO) {
         val query = URLEncoder.encode("'appDataFolder' in parents and trashed = false", "UTF-8")
         val fields = URLEncoder.encode("files(id,name,createdTime,size)", "UTF-8")
@@ -150,5 +159,6 @@ class GoogleDriveBackupManager @Inject constructor() {
         private const val UPLOAD_API = "https://www.googleapis.com/upload/drive/v3"
         const val MAX_BACKUPS = 5
         const val APP_DATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+        const val USERINFO_PROFILE_SCOPE = "https://www.googleapis.com/auth/userinfo.profile"
     }
 }
