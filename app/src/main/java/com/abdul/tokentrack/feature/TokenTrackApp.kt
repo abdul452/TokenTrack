@@ -843,7 +843,6 @@ private fun SetupDialog(onSave: (String, String, Long) -> Unit) {
 
 @Composable
 @Preview(showBackground = true, backgroundColor = 0xFFF3F5F8)
-@Composable
 private fun NativeFabMenuPreview() {
     TokenTrackTheme {
         var expanded by rememberSaveable { mutableStateOf(true) }
