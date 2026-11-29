@@ -1,0 +1,1387 @@
+package com.abdul.tokentrack.feature
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.ExperimentalGetImage
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.draw.clip
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.util.concurrent.Executors
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.Text as MlKitText
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.abdul.tokentrack.feature.ocr.MeterOcrParser
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.abdul.tokentrack.feature.dashboard.TokenTrackUiState
+import com.abdul.tokentrack.feature.dashboard.TokenTrackViewModel
+import com.abdul.tokentrack.feature.dashboard.TransactionRowUi
+import com.abdul.tokentrack.feature.dashboard.MonthlyReportRowUi
+import com.abdul.tokentrack.ui.theme.Navy
+import com.abdul.tokentrack.ui.theme.PrimaryBlue
+import com.abdul.tokentrack.ui.theme.SoftBlue
+import com.abdul.tokentrack.ui.theme.SoftGreen
+import com.abdul.tokentrack.ui.theme.TokenTrackTheme
+
+private data class TabItem(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private val tabs = listOf(
+    TabItem("dashboard", "Beranda", Icons.Default.Home),
+    TabItem("transactions", "Transaksi", Icons.AutoMirrored.Filled.ReceiptLong),
+    TabItem("reports", "Laporan", Icons.Default.BarChart),
+    TabItem("settings", "Pengaturan", Icons.Default.Settings)
+)
+
+@Composable
+fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsState()
+    val navController = rememberNavController()
+    var showPurchase by rememberSaveable { mutableStateOf(false) }
+    var isFabExpanded by rememberSaveable { mutableStateOf(false) }
+    var showReading by rememberSaveable { mutableStateOf(false) }
+    var showMeterScanner by rememberSaveable { mutableStateOf(false) }
+    var ocrCandidate by rememberSaveable { mutableStateOf<String?>(null) }
+    var ocrRecognizedText by rememberSaveable { mutableStateOf<String?>(null) }
+    var ocrStatusMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var showSetup by rememberSaveable { mutableStateOf(false) }
+    var showTariff by rememberSaveable { mutableStateOf(false) }
+    var selectedRecord by remember { mutableStateOf<TransactionRowUi?>(null) }
+    var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.requiresSetup) { showSetup = state.requiresSetup }
+    LaunchedEffect(state.errorMessage, state.infoMessage) {
+        val message = state.errorMessage ?: state.infoMessage
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            viewModel.clearMessages()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            NavigationBar {
+                val backStack by navController.currentBackStackEntryAsState()
+                val current = backStack?.destination?.route
+                tabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = current == tab.route,
+                        onClick = {
+                            navController.navigate(tab.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            if (!state.requiresSetup) {
+                Box(
+                    modifier = Modifier.size(width = 270.dp, height = 230.dp),
+                    contentAlignment = Alignment.BottomEnd
+                ) {
+                    if (isFabExpanded) {
+                        RadialFabAction(
+                            label = "Scan meter",
+                            icon = Icons.Default.CameraAlt,
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-164).dp)
+                        ) {
+                            isFabExpanded = false
+                            showMeterScanner = true
+                        }
+                        RadialFabAction(
+                            label = "Input manual",
+                            icon = Icons.Default.Edit,
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-64).dp, y = (-104).dp)
+                        ) {
+                            isFabExpanded = false
+                            showReading = true
+                        }
+                        RadialFabAction(
+                            label = "Beli token",
+                            icon = Icons.Default.Bolt,
+                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-44).dp)
+                        ) {
+                            isFabExpanded = false
+                            showPurchase = true
+                        }
+                    }
+                    FloatingActionButton(
+                        onClick = { isFabExpanded = !isFabExpanded },
+                        containerColor = PrimaryBlue,
+                        contentColor = Color.White
+                    ) {
+                        Icon(
+                            if (isFabExpanded) Icons.Default.Close else Icons.Default.Add,
+                            contentDescription = if (isFabExpanded) "Tutup menu tambah" else "Buka menu tambah"
+                        )
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            NavHost(
+                navController = navController,
+                startDestination = "dashboard",
+                modifier = Modifier.fillMaxSize()
+            ) {
+            composable("dashboard") {
+                DashboardContent(
+                    state = state,
+                    onAddPurchase = { showPurchase = true },
+                    onAddReading = { showReading = true },
+                    onScanMeter = { showMeterScanner = true }
+                )
+            }
+            composable("transactions") {
+                TransactionsContent(
+                    rows = state.transactions,
+                    onEdit = { selectedRecord = it },
+                    onDelete = { selectedRecord = it; showDeleteConfirm = true }
+                )
+            }
+            composable("reports") { ReportsContent(state) }
+            composable("settings") { SettingsContent(state, onEditTariff = { showTariff = true }) }
+            }
+            AnimatedVisibility(
+                visible = isFabExpanded,
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(140))
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.28f))
+                        .clickable { isFabExpanded = false }
+                )
+            }
+        }
+    }
+
+    if (showSetup) {
+        SetupDialog(
+            onSave = { name, balance, recordedAt ->
+                viewModel.createMeterAndInitialBalance(name, balance, recordedAt)
+                showSetup = false
+            }
+        )
+    }
+    if (showPurchase) {
+        PurchaseDialog(
+            onDismiss = { showPurchase = false },
+            onSave = { amount, kwh, notes, purchaseDate ->
+                viewModel.savePurchase(amount, kwh, notes, purchaseDate)
+                showPurchase = false
+            }
+        )
+    }
+    if (showReading) {
+        ReadingDialog(
+            initialCandidate = ocrCandidate,
+            recognizedText = ocrRecognizedText,
+            initialMessage = ocrStatusMessage,
+            onDismiss = {
+                showReading = false
+                ocrCandidate = null
+                ocrRecognizedText = null
+                ocrStatusMessage = null
+            },
+            onSave = { balance, recordedAt ->
+                viewModel.saveReading(balance, recordedAt)
+                showReading = false
+            }
+        )
+    }
+    if (showMeterScanner) {
+        MeterCameraScannerDialog(
+            onClose = { showMeterScanner = false },
+            onResult = { candidate, text, message ->
+                ocrCandidate = candidate
+                ocrRecognizedText = text
+                ocrStatusMessage = message
+                showMeterScanner = false
+                showReading = true
+            }
+        )
+    }
+    if (showTariff) {
+        TariffDialog(
+            onDismiss = { showTariff = false },
+            onSave = { amount, effectiveFrom ->
+                viewModel.saveTariff(amount, effectiveFrom)
+                showTariff = false
+            }
+        )
+    }
+    selectedRecord?.let { record ->
+        EditTransactionDialog(
+            record = record,
+            onDismiss = { selectedRecord = null },
+            onSavePurchase = { amount, kwh, notes, date ->
+                viewModel.editPurchaseRecord(record.recordId, amount, kwh, notes, date)
+                selectedRecord = null
+            },
+            onSaveReading = { balance, date ->
+                viewModel.editReadingRecord(record.recordId, balance, date)
+                selectedRecord = null
+            }
+        )
+    }
+    if (showDeleteConfirm) {
+        val record = selectedRecord
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false; selectedRecord = null },
+            title = { Text("Hapus dari histori aktif?") },
+            text = { Text("Data akan disembunyikan dari perhitungan aktif, tetapi tetap disimpan di database sebagai arsip. Dashboard dan laporan akan dihitung ulang.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    record?.let { viewModel.deleteRecord(it.recordId, it.isPurchase) }
+                    showDeleteConfirm = false
+                    selectedRecord = null
+                }) { Text("Hapus") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false; selectedRecord = null }) { Text("Batal") }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DashboardContent(
+    state: TokenTrackUiState,
+    onAddPurchase: () -> Unit,
+    onAddReading: () -> Unit,
+    onScanMeter: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(title = {
+                Column {
+                    Text("Halo, ${state.meterName} 👋", style = MaterialTheme.typography.titleLarge)
+                    Text("Pantau penggunaan listrikmu", style = MaterialTheme.typography.bodySmall)
+                }
+            })
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item { BalanceHero(state) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetricCard("Pemakaian bulan ini", state.monthlyUsage, SoftBlue, Modifier.weight(1f))
+                    MetricCard("Rata-rata harian", state.averageDaily, SoftGreen, Modifier.weight(1f))
+                }
+            }
+            item { Text("Aksi cepat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickActionCard("Beli token", Icons.Default.Bolt, Modifier.weight(1f), onAddPurchase)
+                    QuickActionCard("Scan meter", Icons.Default.CameraAlt, Modifier.weight(1f), onScanMeter)
+                    QuickActionCard("Input manual", Icons.Default.Edit, Modifier.weight(1f), onAddReading)
+                }
+            }
+            item { Text("Transaksi terbaru", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            if (state.transactions.isEmpty()) {
+                item { Text("Belum ada transaksi. Mulai dengan mencatat pembelian token atau pembacaan meter.") }
+            } else {
+                items(state.transactions.take(4)) { TransactionCard(it) }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun QuickActionCard(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier,
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF3FC))
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 13.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Box(
+                Modifier.size(38.dp).clip(CircleShape).background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(21.dp))
+            }
+            Text(title, style = MaterialTheme.typography.labelSmall, color = Navy, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun BalanceHero(state: TokenTrackUiState) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Navy)
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("ESTIMASI SALDO SEKARANG", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFFFFD166), modifier = Modifier.size(22.dp))
+            }
+            Text(state.projectedBalance, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("Saldo aktual terakhir: ${state.actualBalance}", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.bodySmall)
+            Row {
+                Column(Modifier.weight(1f)) {
+                    Text("Estimasi sisa hari", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
+                    Text(state.remainingDays, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Estimasi nilai energi", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
+                    Text(state.estimatedValue, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Text("Saldo proyeksi dihitung dari pembacaan terakhir, pembelian setelahnya, dan rata-rata pemakaian.", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun MetricCard(title: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = color), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(title, style = MaterialTheme.typography.labelMedium)
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+
+@Composable
+private fun TransactionCard(
+    row: TransactionRowUi,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(row.title, fontWeight = FontWeight.SemiBold)
+                    Text(row.subtitle, style = MaterialTheme.typography.bodySmall)
+                }
+                Text(row.amount, color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
+            }
+            if ((onEdit != null || onDelete != null) && !row.isInitialBalance) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    if (onEdit != null) TextButton(onClick = onEdit) {
+                        Icon(Icons.Default.Edit, contentDescription = null)
+                        Text(" Edit")
+                    }
+                    if (onDelete != null) TextButton(onClick = onDelete) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Text(" Hapus", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TransactionsContent(
+    rows: List<TransactionRowUi>,
+    onEdit: (TransactionRowUi) -> Unit,
+    onDelete: (TransactionRowUi) -> Unit
+) {
+    Scaffold(topBar = { TopAppBar(title = { Text("Transaksi") }) }) { padding ->
+        if (rows.isEmpty()) {
+            Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, tint = PrimaryBlue)
+                Text("Belum ada transaksi", style = MaterialTheme.typography.titleMedium)
+                Text("Pembelian token dan pembacaan meter akan tampil di sini.")
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(rows, key = { it.recordId }) { row ->
+                    TransactionCard(row, onEdit = { onEdit(row) }, onDelete = { onDelete(row) })
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReportsContent(state: TokenTrackUiState) {
+    Scaffold(topBar = { TopAppBar(title = { Text("Laporan") }) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Ringkasan bulan ini", style = MaterialTheme.typography.titleLarge)
+            MetricCard("Total pemakaian", state.monthlyUsage, SoftBlue, Modifier.fillMaxWidth())
+            MetricCard("Rata-rata harian", state.averageDaily, SoftGreen, Modifier.fillMaxWidth())
+            MetricCard("Estimasi biaya bulan ini", state.monthlyEstimatedCost, SoftBlue, Modifier.fillMaxWidth())
+            Text("Pemakaian 6 bulan terakhir", style = MaterialTheme.typography.titleMedium)
+            MonthlyUsageChart(state.reportBars)
+            Text("Rincian laporan bulanan", style = MaterialTheme.typography.titleMedium)
+            if (state.monthlyReports.isEmpty()) {
+                Text("Belum ada data laporan.")
+            } else {
+                state.monthlyReports.forEach { MonthlyReportCard(it) }
+            }
+            Text("Pemakaian dihitung dari selisih pembacaan meter dan pembelian token dalam interval. Interval dimasukkan ke bulan berdasarkan tanggal pembacaan penutup.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+
+
+@Composable
+private fun MonthlyReportCard(report: MonthlyReportRowUi) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(report.monthLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text("Pemakaian: ${report.usageKwh}", style = MaterialTheme.typography.bodyMedium)
+            Text("Estimasi biaya: ${report.estimatedCost}", style = MaterialTheme.typography.bodyMedium)
+            Text(report.periodLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsContent(state: TokenTrackUiState, onEditTariff: () -> Unit) {
+    Scaffold(topBar = { TopAppBar(title = { Text("Pengaturan") }) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Meter aktif", style = MaterialTheme.typography.titleMedium)
+            Text(state.meterName)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Tarif listrik", style = MaterialTheme.typography.titleMedium)
+                    Text(state.tariffPerKwh)
+                    Button(onClick = onEditTariff) { Text("Atur tarif") }
+                }
+            }
+            Text("Penyimpanan: lokal (offline)", style = MaterialTheme.typography.bodyMedium)
+            Text("Backup Google Drive dan akun Google akan ditambahkan pada fase berikutnya.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+
+@Composable
+private fun MonthlyUsageChart(data: List<Pair<String, Float>>) {
+    if (data.isEmpty()) {
+        Text("Belum ada data pemakaian.")
+        return
+    }
+    val maxValue = (data.maxOfOrNull { it.second } ?: 0f).coerceAtLeast(1f)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+            val slot = size.width / data.size
+            val barWidth = slot * 0.48f
+            data.forEachIndexed { index, item ->
+                val barHeight = (item.second / maxValue) * size.height * 0.82f
+                val left = slot * index + (slot - barWidth) / 2f
+                drawRoundRect(
+                    color = PrimaryBlue,
+                    topLeft = Offset(left, size.height - barHeight),
+                    size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f, 10f)
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            data.forEach { (label, value) ->
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    Text(label, style = MaterialTheme.typography.labelSmall)
+                    Text(String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", value), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TariffDialog(onDismiss: () -> Unit, onSave: (String, Long) -> Unit) {
+    var amount by rememberSaveable { mutableStateOf("") }
+    val todayUtc = java.time.LocalDate.now().atStartOfDay(java.time.ZoneOffset.UTC)
+        .toInstant().toEpochMilli()
+    var effectiveDate by rememberSaveable { mutableStateOf(todayUtc) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Atur tarif listrik") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
+                    label = { Text("Tarif (Rp/kWh)") },
+                    placeholder = { Text("Contoh: 1444,70") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true
+                )
+                DatePickerField("Berlaku mulai", effectiveDate) { showDatePicker = true }
+                Text(
+                    "Tarif digunakan untuk estimasi biaya interval berdasarkan tanggal pembacaan penutup.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(amount, effectiveDate) }, enabled = amount.isNotBlank()) {
+                Text("Simpan")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+    )
+    if (showDatePicker) {
+        TokenTrackDatePickerDialog(
+            initialDateMillis = effectiveDate,
+            onDismiss = { showDatePicker = false },
+            onDateSelected = { effectiveDate = it; showDatePicker = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SetupDialog(onSave: (String, String, Long) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("Rumah") }
+    var balance by rememberSaveable { mutableStateOf("") }
+    val todayUtc = java.time.LocalDate.now()
+        .atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+    var recordedAt by rememberSaveable { mutableStateOf(todayUtc) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Atur meter listrik") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Masukkan nama meter, saldo kWh, dan tanggal saldo tersebut dicatat.")
+                OutlinedTextField(name, { name = it }, label = { Text("Nama meter") }, singleLine = true)
+                OutlinedTextField(balance, { balance = it }, label = { Text("Saldo awal (kWh)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                DatePickerField("Tanggal saldo awal", recordedAt) { showDatePicker = true }
+            }
+        },
+        confirmButton = { Button(onClick = { onSave(name, balance, recordedAt) }, enabled = name.isNotBlank() && balance.isNotBlank()) { Text("Simpan") } }
+    )
+    if (showDatePicker) {
+        TokenTrackDatePickerDialog(
+            initialDateMillis = recordedAt,
+            onDismiss = { showDatePicker = false },
+            onDateSelected = { recordedAt = it; showDatePicker = false }
+        )
+    }
+}
+
+@Composable
+private fun RadialFabAction(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(onClick = onClick)
+            .background(Color.White.copy(alpha = 0.98f))
+            .padding(end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(PrimaryBlue),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = label, tint = Color.White)
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = Navy,
+            maxLines = 1
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF3F5F8)
+@Composable
+private fun RadialFabMenuPreview() {
+    TokenTrackTheme {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(260.dp).background(Color(0xFFF3F5F8)),
+            contentAlignment = Alignment.BottomEnd
+        ) {
+            Box(modifier = Modifier.size(270.dp, 230.dp), contentAlignment = Alignment.BottomEnd) {
+                RadialFabAction("Scan meter", Icons.Default.CameraAlt,
+                    Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-164).dp)) {}
+                RadialFabAction("Input manual", Icons.Default.Edit,
+                    Modifier.align(Alignment.BottomEnd).offset(x = (-64).dp, y = (-104).dp)) {}
+                RadialFabAction("Beli token", Icons.Default.Bolt,
+                    Modifier.align(Alignment.BottomEnd).offset(x = (-10).dp, y = (-44).dp)) {}
+                FloatingActionButton(onClick = {}, containerColor = PrimaryBlue, contentColor = Color.White) {
+                    Icon(Icons.Default.Close, contentDescription = null)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FabAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    androidx.compose.material3.ExtendedFloatingActionButton(
+        onClick = onClick,
+        icon = { Icon(icon, contentDescription = null) },
+        text = { Text(label) },
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.primary,
+        elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
+    )
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PurchaseDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, Long) -> Unit
+) {
+    var amount by rememberSaveable { mutableStateOf("") }
+    var kwh by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+
+    val todayUtc = java.time.LocalDate.now()
+        .atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+    var purchaseDate by rememberSaveable { mutableStateOf(todayUtc) }
+    var showPurchaseDatePicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Catat pembelian token") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = formatRupiahInput(amount),
+                    onValueChange = { amount = it.filter(Char::isDigit) },
+                    label = { Text("Nominal pembelian (Rp)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    prefix = { Text("Rp ") }
+                )
+                OutlinedTextField(
+                    value = kwh,
+                    onValueChange = { kwh = it },
+                    label = { Text("kWh diterima") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true
+                )
+                DatePickerField(
+                    label = "Tanggal pembelian",
+                    selectedDateMillis = purchaseDate,
+                    onClick = { showPurchaseDatePicker = true }
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Catatan / promo (opsional)") },
+                    singleLine = true
+                )
+                Text(
+                    "Tanggal pembelian digunakan untuk perhitungan kWh dalam interval. Tanggal pencatatan menunjukkan kapan transaksi dimasukkan ke aplikasi.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(amount, kwh, notes, purchaseDate) },
+                enabled = amount.isNotBlank() && kwh.isNotBlank()
+            ) { Text("Simpan") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+    )
+
+    if (showPurchaseDatePicker) {
+        TokenTrackDatePickerDialog(
+            initialDateMillis = purchaseDate,
+            onDismiss = { showPurchaseDatePicker = false },
+            onDateSelected = {
+                purchaseDate = it
+                showPurchaseDatePicker = false
+            }
+        )
+    }
+}
+
+
+@Composable
+private fun EditTransactionDialog(
+    record: TransactionRowUi,
+    onDismiss: () -> Unit,
+    onSavePurchase: (String, String, String, Long) -> Unit,
+    onSaveReading: (String, Long) -> Unit
+) {
+    var amount by rememberSaveable(record.recordId) { mutableStateOf(record.rawAmountRupiah) }
+    var kwh by rememberSaveable(record.recordId) { mutableStateOf(record.rawKwh) }
+    var notes by rememberSaveable(record.recordId) { mutableStateOf(record.rawNotes) }
+    var date by rememberSaveable(record.recordId) { mutableStateOf(record.sortTimestamp) }
+    var showPicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (record.isPurchase) "Edit pembelian token" else "Edit pembacaan meter") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (record.isPurchase) {
+                    OutlinedTextField(
+                        value = formatRupiahInput(amount),
+                        onValueChange = { amount = it.filter(Char::isDigit) },
+                        label = { Text("Nominal pembelian (Rp)") },
+                        prefix = { Text("Rp ") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = kwh,
+                        onValueChange = { kwh = it },
+                        label = { Text("kWh diterima") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true
+                    )
+                    DatePickerField("Tanggal pembelian", date) { showPicker = true }
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        label = { Text("Catatan / promo") },
+                        singleLine = true
+                    )
+                    Text("Isi nilai nominal, kWh, dan catatan baru sebelum menyimpan.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    OutlinedTextField(
+                        value = kwh,
+                        onValueChange = { kwh = it },
+                        label = { Text("Saldo meter (kWh)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true
+                    )
+                    DatePickerField("Tanggal pencatatan", date) { showPicker = true }
+                    Text("Saldo awal tidak ditampilkan pada daftar transaksi yang dapat diedit/hapus.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (record.isPurchase) onSavePurchase(amount, kwh, notes, date)
+                else onSaveReading(kwh, date)
+            }, enabled = if (record.isPurchase) amount.isNotBlank() && kwh.isNotBlank() else kwh.isNotBlank()) {
+                Text("Simpan perubahan")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+    )
+    if (showPicker) {
+        TokenTrackDatePickerDialog(
+            initialDateMillis = date,
+            onDismiss = { showPicker = false },
+            onDateSelected = { date = it; showPicker = false }
+        )
+    }
+}
+
+@Composable
+private fun DatePickerField(
+    label: String,
+    selectedDateMillis: Long,
+    onClick: () -> Unit
+) {
+    val dateText = java.time.Instant.ofEpochMilli(selectedDateMillis)
+        .atZone(java.time.ZoneOffset.UTC)
+        .toLocalDate()
+        .format(java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy", java.util.Locale.forLanguageTag("id-ID")))
+
+    OutlinedTextField(
+        value = dateText,
+        onValueChange = {},
+        readOnly = true,
+        label = { Text(label) },
+        trailingIcon = {
+            TextButton(onClick = onClick) { Text("Pilih") }
+        },
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TokenTrackDatePickerDialog(
+    initialDateMillis: Long,
+    onDismiss: () -> Unit,
+    onDateSelected: (Long) -> Unit
+) {
+    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialDateMillis)
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    pickerState.selectedDateMillis?.let(onDateSelected)
+                }
+            ) { Text("Pilih") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+    ) {
+        DatePicker(state = pickerState)
+    }
+}
+
+
+
+
+
+/**
+ * Crop the captured image to the central yellow guide area.
+ *
+ * CameraX PreviewView uses FILL_CENTER. On a portrait phone, a 4:3 camera
+ * frame is center-cropped horizontally to fill the narrow preview. Therefore
+ * the visible guide corresponds to roughly half of the full rotated sensor
+ * width and about 14% of its height.
+ */
+@androidx.camera.core.ExperimentalGetImage
+private fun cropToMeterGuide(imageProxy: ImageProxy): android.graphics.Bitmap {
+    val source = imageProxy.toBitmap()
+    val rotation = imageProxy.imageInfo.rotationDegrees
+
+    val upright = if (rotation == 0) {
+        source
+    } else {
+        val matrix = android.graphics.Matrix().apply { postRotate(rotation.toFloat()) }
+        android.graphics.Bitmap.createBitmap(
+            source, 0, 0, source.width, source.height, matrix, true
+        ).also {
+            if (it !== source) source.recycle()
+        }
+    }
+
+    // Approximate the centered yellow frame in the CameraX FILL_CENTER preview.
+    // Width: 50% of the sensor image; height: 14% of the upright image.
+    val cropWidth = (upright.width * 0.50f).toInt().coerceAtLeast(1)
+    val cropHeight = (upright.height * 0.14f).toInt().coerceAtLeast(1)
+    val left = ((upright.width - cropWidth) / 2).coerceAtLeast(0)
+    val top = ((upright.height - cropHeight) / 2).coerceAtLeast(0)
+
+    val cropped = android.graphics.Bitmap.createBitmap(
+        upright, left, top, cropWidth, cropHeight
+    )
+    if (cropped !== upright) upright.recycle()
+    return cropped
+}
+
+@Composable
+private fun MeterCameraScannerDialog(
+    onClose: () -> Unit,
+    onResult: (String?, String, String) -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hasPermission by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    var isCapturing by remember { mutableStateOf(false) }
+    var flashEnabled by remember { mutableStateOf(false) }
+    var cameraError by remember { mutableStateOf<String?>(null) }
+    val imageCapture = remember {
+        ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
+    }
+    val executor = remember(hasPermission) { Executors.newSingleThreadExecutor() }
+    val previewView = remember {
+        PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        hasPermission = it
+        if (!it) cameraError = "Izin kamera diperlukan untuk scan meter."
+    }
+
+    LaunchedEffect(Unit) {
+        if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, hasPermission, executor) {
+        if (hasPermission) {
+            val providerFuture = ProcessCameraProvider.getInstance(context)
+            providerFuture.addListener({
+                runCatching {
+                    val provider = providerFuture.get()
+                    val preview = androidx.camera.core.Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
+                    provider.unbindAll()
+                    val camera = provider.bindToLifecycle(
+                        lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture
+                    )
+                    camera.cameraControl.enableTorch(flashEnabled)
+                }.onFailure {
+                    cameraError = "Kamera tidak dapat dibuka: ${it.localizedMessage ?: "error"}"
+                }
+            }, ContextCompat.getMainExecutor(context))
+        }
+        onDispose {
+            runCatching { ProcessCameraProvider.getInstance(context).get().unbindAll() }
+            executor.shutdown()
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            if (hasPermission) {
+                AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+            } else {
+                Column(
+                    Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(Icons.Default.CameraAlt, null, tint = Color.White, modifier = Modifier.size(42.dp))
+                    Text("Izinkan akses kamera untuk scan meter.", color = Color.White)
+                    Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) { Text("Izinkan kamera") }
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth().align(Alignment.TopCenter).background(Color(0xCC07182D))
+                    .systemBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Tutup", tint = Color.White) }
+                Column(Modifier.weight(1f)) {
+                    Text("Scan Meter", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    Text("Posisikan angka kWh di dalam kotak", color = Color(0xFFD6E5F5), style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(Icons.Default.Bolt, null, tint = Color(0xFFFFD166), modifier = Modifier.size(24.dp))
+            }
+
+            Box(
+                Modifier.fillMaxWidth(0.84f).aspectRatio(2.7f).align(Alignment.Center)
+                    .border(3.dp, Color(0xFFFFD400), RoundedCornerShape(8.dp))
+            ) {
+                Text(
+                    "Arahkan angka meter ke area ini",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .background(Color(0x99000000), RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                )
+            }
+
+            cameraError?.let {
+                Text(it, color = Color.White, modifier = Modifier.align(Alignment.Center)
+                    .background(Color(0xAA9B1C1C), RoundedCornerShape(8.dp)).padding(12.dp))
+            }
+
+            Row(
+                Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(Color(0xDD07111F))
+                    .systemBarsPadding().padding(horizontal = 22.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onClose) {
+                    Icon(Icons.Default.Close, null, tint = Color.White)
+                    Text(" Tutup", color = Color.White)
+                }
+                FilledIconButton(
+                    onClick = {
+                        if (!isCapturing && hasPermission) {
+                            isCapturing = true
+                            imageCapture.flashMode = if (flashEnabled) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+                            imageCapture.takePicture(executor, object : ImageCapture.OnImageCapturedCallback() {
+                                @ExperimentalGetImage
+                                @androidx.annotation.OptIn(ExperimentalGetImage::class)
+                                override fun onCaptureSuccess(image: ImageProxy) {
+                                    val croppedBitmap = try {
+                                        cropToMeterGuide(image)
+                                    } catch (exception: Exception) {
+                                        null
+                                    } finally {
+                                        image.close()
+                                    }
+
+                                    if (croppedBitmap == null) {
+                                        isCapturing = false
+                                        cameraError = "Gagal memotong area meter. Coba ambil foto lagi."
+                                        return
+                                    }
+
+                                    val input = InputImage.fromBitmap(croppedBitmap, 0)
+                                    TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(input)
+                                        .addOnSuccessListener { result ->
+                                            // Only consider a meter-style six-digit reading from an OCR line.
+                                            // This prevents nearby printed values such as "4.3" from winning.
+                                            val candidate = extractMeterReadingCandidate(result)
+                                            onResult(candidate, result.text,
+                                                if (candidate != null) "Hasil OCR ditemukan. Ketuk hasilnya untuk mengisi saldo meter."
+                                                else "Angka kWh belum terdeteksi di area kotak. Atur posisi meter dan coba lagi.")
+                                        }
+                                        .addOnFailureListener { onResult(null, "", "OCR gagal membaca area meter. Silakan coba lagi atau isi manual.") }
+                                        .addOnCompleteListener {
+                                            croppedBitmap.recycle()
+                                            isCapturing = false
+                                        }
+                                }
+                                override fun onError(exception: ImageCaptureException) {
+                                    isCapturing = false
+                                    cameraError = "Gagal mengambil foto: ${exception.message}"
+                                }
+                            })
+                        }
+                    },
+                    enabled = !isCapturing && hasPermission,
+                    modifier = Modifier.size(74.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = PrimaryBlue, contentColor = Color.White)
+                ) {
+                    if (isCapturing) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(28.dp))
+                    else Icon(Icons.Default.CameraAlt, "Ambil foto meter", modifier = Modifier.size(32.dp))
+                }
+                TextButton(onClick = { flashEnabled = !flashEnabled }) {
+                    Icon(if (flashEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff, "Flash", tint = Color.White)
+                    Text(" Flash", color = Color.White)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadingDialog(
+    initialCandidate: String?,
+    recognizedText: String?,
+    initialMessage: String?,
+    onDismiss: () -> Unit,
+    onSave: (String, Long) -> Unit
+) {
+    // Field remains editable; the user chooses when to apply the OCR suggestion.
+    var balance by rememberSaveable(initialCandidate) { mutableStateOf("") }
+    // Candidate is selected by the LCD-priority OCR extractor before this dialog opens.
+    // Do not re-parse the full OCR text here.
+    val ocrSuggestedValue = initialCandidate?.takeIf { it.isNotBlank() }
+    val todayUtc = java.time.LocalDate.now().atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+    var recordedDate by rememberSaveable { mutableStateOf(todayUtc) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Catat pembacaan meter") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Masukkan sisa kWh yang tampil di meter saat pembacaan dilakukan.")
+                OutlinedTextField(
+                    value = balance,
+                    onValueChange = { balance = it },
+                    label = { Text("Saldo meter (kWh)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true
+                )
+                if (ocrSuggestedValue == null) {
+                    initialMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                } else {
+                    Button(
+                        onClick = { balance = ocrSuggestedValue },
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Gunakan hasil OCR: $ocrSuggestedValue kWh")
+                            Text(
+                                "Ketuk untuk mengisi saldo (tetap bisa diedit)",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
+                recognizedText?.takeIf { it.isNotBlank() }?.let {
+                    Text("Teks terbaca: ${it.take(160)}", style = MaterialTheme.typography.labelSmall)
+                }
+                DatePickerField("Tanggal pencatatan", recordedDate) { showDatePicker = true }
+                Text("Hasil OCR hanya kandidat. Periksa dan koreksi angka sebelum menyimpan.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(balance, recordedDate) }, enabled = balance.isNotBlank()) { Text("Simpan") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+    )
+    if (showDatePicker) {
+        TokenTrackDatePickerDialog(
+            initialDateMillis = recordedDate,
+            onDismiss = { showDatePicker = false },
+            onDateSelected = { recordedDate = it; showDatePicker = false }
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DashboardContentPreview() {
+    TokenTrackTheme {
+        DashboardContent(
+            TokenTrackUiState(
+                isLoading = false,
+                meterName = "Rumah",
+                actualBalance = "142,8 kWh",
+                projectedBalance = "136,4 kWh",
+                averageDaily = "2,36 kWh/hari",
+                remainingDays = "57,8 hari",
+                monthlyUsage = "70,68 kWh",
+                estimatedValue = "—",
+                transactions = listOf(TransactionRowUi("Pembelian token", "Dibeli: 27 Nov 2026 • Rp100.000", "+68,5 kWh", true, 1L, "preview-purchase"))
+            ),
+            {}, {}, {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SetupDialogPreview() {
+    TokenTrackTheme { SetupDialog { _, _, _ -> } }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FabActionPreview() {
+    TokenTrackTheme { FabAction("Beli token", Icons.Default.Bolt) {} }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PurchaseDialogPreview() {
+    TokenTrackTheme { PurchaseDialog({}, { _, _, _, _ -> }) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ReadingDialogPreview() {
+    TokenTrackTheme { ReadingDialog(null, null, null, {}, { _, _ -> }) }
+}
+
+
+/**
+ * Finds the first numeric value immediately following a kWh label in OCR text.
+ * Many prepaid meter displays omit the decimal separator in OCR output; for
+ * a six-digit reading such as 162201, interpret the last two digits as decimals
+ * and return 1622.01. The suggestion is only applied when the user taps it.
+ */
+/**
+ * Selects only a six-digit meter reading from ML Kit's individual OCR lines.
+ * The image passed to ML Kit is already cropped to the yellow scanner guide.
+ * Candidate lines are ranked by their bounding-box area, favoring the large
+ * LCD digits and ignoring small printed specifications such as "4.3".
+ *
+ * Six digits are formatted with two decimals: 162179 -> 1621.79.
+ * If no six-digit candidate exists, return null rather than guessing.
+ */
+private fun extractMeterReadingCandidate(result: MlKitText): String? {
+    data class Candidate(val value: String, val area: Long)
+
+    val candidates = result.textBlocks
+        .flatMap { it.lines }
+        .mapNotNull { line ->
+            val match = Regex("""(?<!\d)(\d{4}[.,]\d{2}|\d{6})(?!\d)""")
+                .find(line.text) ?: return@mapNotNull null
+
+            val digits = match.groupValues[1].filter(Char::isDigit)
+            if (digits.length != 6) return@mapNotNull null
+
+            val box = line.boundingBox
+            val area = if (box == null) 0L else
+                box.width().toLong().coerceAtLeast(0) *
+                    box.height().toLong().coerceAtLeast(0)
+
+            Candidate(normalizeMeterOcrCandidate(digits), area)
+        }
+
+    return candidates.maxByOrNull { it.area }?.value
+}
+
+private fun normalizeMeterOcrCandidate(candidate: String): String {
+    val value = candidate.trim().replace(',', '.')
+    return if (value.matches(Regex("""\\d{6}"""))) {
+        "${value.dropLast(2)}.${value.takeLast(2)}"
+    } else value
+}
+
+/**
+ * Formats the raw digit-only amount using Indonesian thousands separators.
+ * The ViewModel still receives only digits, so persistence remains a Long Rupiah value.
+ */
+private fun formatRupiahInput(rawDigits: String): String {
+    if (rawDigits.isBlank()) return ""
+    val amount = rawDigits.trimStart('0').ifEmpty { "0" }
+    return amount.reversed()
+        .chunked(3)
+        .joinToString(".")
+        .reversed()
+}
+
+
+@Preview(showBackground = true)
+@Composable
+private fun ReportsContentPreview() {
+    TokenTrackTheme {
+        ReportsContent(
+            TokenTrackUiState(
+                isLoading = false,
+                monthlyUsage = "70,68 kWh",
+                averageDaily = "2,36 kWh/hari",
+                monthlyEstimatedCost = "Rp102.137",
+                monthlyReports = listOf(
+                    MonthlyReportRowUi("November 2026", "19 Okt – 17 Nov 2026", "70,68 kWh", "Rp102.137", true),
+                    MonthlyReportRowUi("Oktober 2026", "19 Sep – 18 Okt 2026", "65,20 kWh", "Rp94.211", true)
+                ),
+                reportBars = listOf(
+                    "Jun" to 62.4f,
+                    "Jul" to 58.2f,
+                    "Agu" to 73.1f,
+                    "Sep" to 68.7f,
+                    "Okt" to 81.2f,
+                    "Nov" to 70.68f
+                )
+            )
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TariffDialogPreview() {
+    TokenTrackTheme {
+        TariffDialog(onDismiss = {}, onSave = { _, _ -> })
+    }
+}
