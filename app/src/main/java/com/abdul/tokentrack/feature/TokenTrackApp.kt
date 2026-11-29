@@ -547,7 +547,6 @@ private fun TransactionsContent(
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(rows, key = { it.recordId }) { row ->
-                    val canExpand = !row.isInitialBalance
                     TransactionCard(
                         row = row,
                         isExpanded = expandedRecordId == row.recordId,
@@ -1419,5 +1418,48 @@ private fun ReportsContentPreview() {
 private fun TariffDialogPreview() {
     TokenTrackTheme {
         TariffDialog(onDismiss = {}, onSave = { _, _ -> })
+    }
+}
+
+
+@Preview(showBackground = true)
+@Composable
+private fun TransactionCardCollapsedPreview() {
+    TokenTrackTheme {
+        TransactionCard(
+            row = TransactionRowUi(
+                title = "Pembelian token",
+                subtitle = "Dibeli: 29 Nov 2026 • Dicatat: 29 Nov 2026 • Rp20.000",
+                amount = "+26,7 kWh",
+                isPurchase = true,
+                sortTimestamp = 1L,
+                recordId = "preview-purchase"
+            ),
+            isExpanded = false,
+            onCardClick = {},
+            onEdit = {},
+            onDelete = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TransactionCardExpandedPreview() {
+    TokenTrackTheme {
+        TransactionCard(
+            row = TransactionRowUi(
+                title = "Pembelian token",
+                subtitle = "Dibeli: 29 Nov 2026 • Dicatat: 29 Nov 2026 • Rp20.000",
+                amount = "+26,7 kWh",
+                isPurchase = true,
+                sortTimestamp = 1L,
+                recordId = "preview-purchase"
+            ),
+            isExpanded = true,
+            onCardClick = {},
+            onEdit = {},
+            onDelete = {}
+        )
     }
 }
