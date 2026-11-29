@@ -1,6 +1,7 @@
 package com.abdul.tokentrack.feature
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -118,6 +119,7 @@ import com.abdul.tokentrack.feature.dashboard.TokenTrackUiState
 import com.abdul.tokentrack.feature.dashboard.TokenTrackViewModel
 import com.abdul.tokentrack.feature.dashboard.TransactionRowUi
 import com.abdul.tokentrack.feature.dashboard.MonthlyReportRowUi
+import com.abdul.tokentrack.feature.settings.GoogleDriveBackupSection
 import com.abdul.tokentrack.ui.theme.Navy
 import com.abdul.tokentrack.ui.theme.PrimaryBlue
 import com.abdul.tokentrack.ui.theme.SoftBlue
@@ -135,6 +137,13 @@ private val tabs = listOf(
 @Composable
 fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    var googleAccountName by remember {
+        mutableStateOf(
+            context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE)
+                .getString("google_account_name", null)
+        )
+    }
     val navController = rememberNavController()
     var showPurchase by rememberSaveable { mutableStateOf(false) }
     var isFabExpanded by rememberSaveable { mutableStateOf(false) }
@@ -235,6 +244,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
             composable("dashboard") {
                 DashboardContent(
                     state = state,
+                    googleAccountName = googleAccountName,
                     onAddPurchase = { showPurchase = true },
                     onAddReading = { showReading = true },
                     onScanMeter = { showMeterScanner = true }
@@ -248,7 +258,17 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                 )
             }
             composable("reports") { ReportsContent(state) }
-            composable("settings") { SettingsContent(state, onEditTariff = { showTariff = true }) }
+            composable("settings") {
+                SettingsContent(
+                    state = state,
+                    onEditTariff = { showTariff = true },
+                    onGoogleAccountNameChanged = { name ->
+                        googleAccountName = name
+                        context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE)
+                            .edit().putString("google_account_name", name).apply()
+                    }
+                )
+            }
             }
             AnimatedVisibility(
                 visible = isFabExpanded,
@@ -357,6 +377,7 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
 @Composable
 private fun DashboardContent(
     state: TokenTrackUiState,
+    googleAccountName: String?,
     onAddPurchase: () -> Unit,
     onAddReading: () -> Unit,
     onScanMeter: () -> Unit
@@ -365,7 +386,7 @@ private fun DashboardContent(
         topBar = {
             TopAppBar(title = {
                 Column {
-                    Text("Halo, ${state.meterName} 👋", style = MaterialTheme.typography.titleLarge)
+                    Text("Halo, ${googleAccountName ?: state.meterName} 👋", style = MaterialTheme.typography.titleLarge)
                     Text("Pantau penggunaan listrikmu", style = MaterialTheme.typography.bodySmall)
                 }
             })
@@ -603,7 +624,11 @@ private fun MonthlyReportCard(report: MonthlyReportRowUi) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsContent(state: TokenTrackUiState, onEditTariff: () -> Unit) {
+private fun SettingsContent(
+    state: TokenTrackUiState,
+    onEditTariff: () -> Unit,
+    onGoogleAccountNameChanged: (String) -> Unit
+) {
     Scaffold(topBar = { TopAppBar(title = { Text("Pengaturan") }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Meter aktif", style = MaterialTheme.typography.titleMedium)
@@ -615,8 +640,8 @@ private fun SettingsContent(state: TokenTrackUiState, onEditTariff: () -> Unit) 
                     Button(onClick = onEditTariff) { Text("Atur tarif") }
                 }
             }
-            Text("Penyimpanan: lokal (offline)", style = MaterialTheme.typography.bodyMedium)
-            Text("Backup Google Drive dan akun Google akan ditambahkan pada fase berikutnya.", style = MaterialTheme.typography.bodySmall)
+            Text("Penyimpanan lokal: aktif (offline)", style = MaterialTheme.typography.bodyMedium)
+            GoogleDriveBackupSection(onGoogleAccountNameChanged = onGoogleAccountNameChanged)
         }
     }
 }
@@ -1286,7 +1311,7 @@ private fun ReadingDialog(
 private fun DashboardContentPreview() {
     TokenTrackTheme {
         DashboardContent(
-            TokenTrackUiState(
+            state = TokenTrackUiState(
                 isLoading = false,
                 meterName = "Rumah",
                 actualBalance = "142,8 kWh",
@@ -1297,7 +1322,10 @@ private fun DashboardContentPreview() {
                 estimatedValue = "—",
                 transactions = listOf(TransactionRowUi("Pembelian token", "Dibeli: 27 Nov 2026 • Rp100.000", "+68,5 kWh", true, 1L, "preview-purchase"))
             ),
-            {}, {}, {}
+            googleAccountName = null,
+            onAddPurchase = {},
+            onAddReading = {},
+            onScanMeter = {}
         )
     }
 }
