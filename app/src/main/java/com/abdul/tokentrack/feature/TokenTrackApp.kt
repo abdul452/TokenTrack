@@ -118,6 +118,7 @@ import com.abdul.tokentrack.feature.dashboard.TokenTrackUiState
 import com.abdul.tokentrack.feature.dashboard.TokenTrackViewModel
 import com.abdul.tokentrack.feature.dashboard.TransactionRowUi
 import com.abdul.tokentrack.feature.dashboard.MonthlyReportRowUi
+import com.abdul.tokentrack.feature.settings.GoogleDriveBackupSection
 import com.abdul.tokentrack.ui.theme.Navy
 import com.abdul.tokentrack.ui.theme.PrimaryBlue
 import com.abdul.tokentrack.ui.theme.SoftBlue
@@ -615,8 +616,8 @@ private fun SettingsContent(state: TokenTrackUiState, onEditTariff: () -> Unit) 
                     Button(onClick = onEditTariff) { Text("Atur tarif") }
                 }
             }
-            Text("Penyimpanan: lokal (offline)", style = MaterialTheme.typography.bodyMedium)
-            Text("Backup Google Drive dan akun Google akan ditambahkan pada fase berikutnya.", style = MaterialTheme.typography.bodySmall)
+            Text("Penyimpanan lokal: aktif (offline)", style = MaterialTheme.typography.bodyMedium)
+            GoogleDriveBackupSection()
         }
     }
 }
