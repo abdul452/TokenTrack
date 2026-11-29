@@ -475,27 +475,52 @@ private fun MetricCard(title: String, value: String, color: Color, modifier: Mod
 @Composable
 private fun TransactionCard(
     row: TransactionRowUi,
+    isExpanded: Boolean = false,
+    onCardClick: (() -> Unit)? = null,
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    val canShowActions = !row.isInitialBalance && onEdit != null && onDelete != null
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = { if (canShowActions) onCardClick?.invoke() },
+        enabled = canShowActions || onCardClick == null
+    ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text(row.title, fontWeight = FontWeight.SemiBold)
                     Text(row.subtitle, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(row.amount, color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
             }
-            if ((onEdit != null || onDelete != null) && !row.isInitialBalance) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    if (onEdit != null) TextButton(onClick = onEdit) {
-                        Icon(Icons.Default.Edit, contentDescription = null)
-                        Text(" Edit")
-                    }
-                    if (onDelete != null) TextButton(onClick = onDelete) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                        Text(" Hapus", color = MaterialTheme.colorScheme.error)
+
+            if (canShowActions) {
+                AnimatedVisibility(
+                    visible = isExpanded,
+                    enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { -it / 3 },
+                    exit = fadeOut(tween(120)) + slideOutVertically(tween(120)) { -it / 3 }
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { onEdit.invoke() }) {
+                            Icon(Icons.Default.Edit, contentDescription = null)
+                            Text(" Edit")
+                        }
+                        TextButton(onClick = { onDelete.invoke() }) {
+                            Icon(
+                                Icons.Default.DeleteOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Text(" Hapus", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             }
@@ -510,6 +535,8 @@ private fun TransactionsContent(
     onEdit: (TransactionRowUi) -> Unit,
     onDelete: (TransactionRowUi) -> Unit
 ) {
+    var expandedRecordId by rememberSaveable { mutableStateOf<String?>(null) }
+
     Scaffold(topBar = { TopAppBar(title = { Text("Transaksi") }) }) { padding ->
         if (rows.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -520,7 +547,16 @@ private fun TransactionsContent(
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(rows, key = { it.recordId }) { row ->
-                    TransactionCard(row, onEdit = { onEdit(row) }, onDelete = { onDelete(row) })
+                    val canExpand = !row.isInitialBalance
+                    TransactionCard(
+                        row = row,
+                        isExpanded = expandedRecordId == row.recordId,
+                        onCardClick = {
+                            expandedRecordId = if (expandedRecordId == row.recordId) null else row.recordId
+                        },
+                        onEdit = { onEdit(row) },
+                        onDelete = { onDelete(row) }
+                    )
                 }
             }
         }
