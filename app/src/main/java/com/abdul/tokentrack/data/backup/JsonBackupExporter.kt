@@ -17,7 +17,7 @@ class JsonBackupExporter @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: TokenTrackDatabase
 ) {
-    suspend fun export(uri: Uri): Result<Int> = runCatching {
+    suspend fun exportToJson(): Result<String> = runCatching {
         val snapshot = database.withTransaction {
             val meters = database.meterDao().getAllForBackup()
             val readings = database.meterReadingDao().getAllForBackup()
@@ -87,11 +87,16 @@ class JsonBackupExporter @Inject constructor(
                 })
         }
 
+        snapshot.toString(2)
+    }
+
+    suspend fun export(uri: Uri): Result<Int> = exportToJson().mapCatching { json ->
         val output = context.contentResolver.openOutputStream(uri, "wt")
             ?: error("File tujuan tidak dapat dibuka.")
         OutputStreamWriter(output, StandardCharsets.UTF_8).use { writer ->
-            writer.write(snapshot.toString(2))
+            writer.write(json)
         }
+        val snapshot = JSONObject(json)
         snapshot.getJSONArray("meters").length() +
             snapshot.getJSONArray("meterReadings").length() +
             snapshot.getJSONArray("tokenPurchases").length() +
