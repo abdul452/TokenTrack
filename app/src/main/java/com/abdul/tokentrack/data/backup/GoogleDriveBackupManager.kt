@@ -4,7 +4,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
@@ -134,7 +133,7 @@ class GoogleDriveBackupManager @Inject constructor() {
             if (body != null) connection.outputStream.use { it.write(body) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val response = stream?.bufferedReader(Charsets.UTF_8)?.use(BufferedReader::readText).orEmpty()
+            val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (code !in acceptedCodes) {
                 val message = runCatching { JSONObject(response).optString("error") }.getOrNull()
                 error("Google Drive gagal (HTTP $code)${message?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""}")
