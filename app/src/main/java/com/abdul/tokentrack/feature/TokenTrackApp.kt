@@ -87,9 +87,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -150,7 +147,6 @@ private val tabs = listOf(
     TabItem("settings", "Pengaturan", Icons.Default.Settings)
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
@@ -231,46 +227,57 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
         },
         floatingActionButton = {
             if (!state.requiresSetup) {
-                FloatingActionButtonMenu(
-                    modifier = Modifier,
-                    expanded = isFabExpanded,
-                    button = {
-                        FloatingActionButton(
-                            onClick = { isFabExpanded = !isFabExpanded },
-                            containerColor = PrimaryBlue,
-                            contentColor = Color.White
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    AnimatedVisibility(visible = isFabExpanded) {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                if (isFabExpanded) Icons.Default.Close else Icons.Default.Add,
-                                contentDescription = if (isFabExpanded) "Tutup menu tambah" else "Buka menu tambah"
+                            androidx.compose.material3.ExtendedFloatingActionButton(
+                                onClick = {
+                                    isFabExpanded = false
+                                    showMeterScanner = true
+                                },
+                                icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                                text = { Text("Scan meter") },
+                                containerColor = Color.White,
+                                contentColor = Navy
+                            )
+                            androidx.compose.material3.ExtendedFloatingActionButton(
+                                onClick = {
+                                    isFabExpanded = false
+                                    showReading = true
+                                },
+                                icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                text = { Text("Input manual") },
+                                containerColor = Color.White,
+                                contentColor = Navy
+                            )
+                            androidx.compose.material3.ExtendedFloatingActionButton(
+                                onClick = {
+                                    isFabExpanded = false
+                                    showPurchase = true
+                                },
+                                icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
+                                text = { Text("Beli token") },
+                                containerColor = Color.White,
+                                contentColor = Navy
                             )
                         }
                     }
-                ) {
-                    FloatingActionButtonMenuItem(
-                        onClick = {
-                            isFabExpanded = false
-                            showMeterScanner = true
-                        },
-                        icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                        text = { Text("Scan meter") }
-                    )
-                    FloatingActionButtonMenuItem(
-                        onClick = {
-                            isFabExpanded = false
-                            showReading = true
-                        },
-                        icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                        text = { Text("Input manual") }
-                    )
-                    FloatingActionButtonMenuItem(
-                        onClick = {
-                            isFabExpanded = false
-                            showPurchase = true
-                        },
-                        icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
-                        text = { Text("Beli token") }
-                    )
+                    FloatingActionButton(
+                        onClick = { isFabExpanded = !isFabExpanded },
+                        containerColor = PrimaryBlue,
+                        contentColor = Color.White
+                    ) {
+                        Icon(
+                            if (isFabExpanded) Icons.Default.Close else Icons.Default.Add,
+                            contentDescription = if (isFabExpanded) "Tutup menu tambah" else "Buka menu tambah"
+                        )
+                    }
                 }
             }
         }
@@ -835,7 +842,6 @@ private fun SetupDialog(onSave: (String, String, Long) -> Unit) {
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Preview(showBackground = true, backgroundColor = 0xFFF3F5F8)
 @Composable
 private fun NativeFabMenuPreview() {
@@ -845,36 +851,45 @@ private fun NativeFabMenuPreview() {
             modifier = Modifier.fillMaxWidth().height(320.dp).background(Color(0xFFF3F5F8)),
             contentAlignment = Alignment.BottomEnd
         ) {
-            FloatingActionButtonMenu(
-                expanded = expanded,
-                button = {
-                    FloatingActionButton(
-                        onClick = { expanded = !expanded },
-                        containerColor = PrimaryBlue,
-                        contentColor = Color.White
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (expanded) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            if (expanded) Icons.Default.Close else Icons.Default.Add,
-                            contentDescription = null
+                        androidx.compose.material3.ExtendedFloatingActionButton(
+                            onClick = { expanded = false },
+                            icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                            text = { Text("Scan meter") },
+                            containerColor = Color.White,
+                            contentColor = Navy
+                        )
+                        androidx.compose.material3.ExtendedFloatingActionButton(
+                            onClick = { expanded = false },
+                            icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                            text = { Text("Input manual") },
+                            containerColor = Color.White,
+                            contentColor = Navy
+                        )
+                        androidx.compose.material3.ExtendedFloatingActionButton(
+                            onClick = { expanded = false },
+                            icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
+                            text = { Text("Beli token") },
+                            containerColor = Color.White,
+                            contentColor = Navy
                         )
                     }
                 }
-            ) {
-                FloatingActionButtonMenuItem(
-                    onClick = { expanded = false },
-                    icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                    text = { Text("Scan meter") }
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = { expanded = false },
-                    icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                    text = { Text("Input manual") }
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = { expanded = false },
-                    icon = { Icon(Icons.Default.Bolt, contentDescription = null) },
-                    text = { Text("Beli token") }
-                )
+                FloatingActionButton(
+                    onClick = { expanded = !expanded },
+                    containerColor = PrimaryBlue,
+                    contentColor = Color.White
+                ) {
+                    Icon(if (expanded) Icons.Default.Close else Icons.Default.Add, contentDescription = null)
+                }
             }
         }
     }
