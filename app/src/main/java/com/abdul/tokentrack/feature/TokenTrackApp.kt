@@ -1311,7 +1311,7 @@ private fun ReadingDialog(
 private fun DashboardContentPreview() {
     TokenTrackTheme {
         DashboardContent(
-            TokenTrackUiState(
+            state = TokenTrackUiState(
                 isLoading = false,
                 meterName = "Rumah",
                 actualBalance = "142,8 kWh",
@@ -1322,7 +1322,10 @@ private fun DashboardContentPreview() {
                 estimatedValue = "—",
                 transactions = listOf(TransactionRowUi("Pembelian token", "Dibeli: 27 Nov 2026 • Rp100.000", "+68,5 kWh", true, 1L, "preview-purchase"))
             ),
-            {}, {}, {}
+            googleAccountName = null,
+            onAddPurchase = {},
+            onAddReading = {},
+            onScanMeter = {}
         )
     }
 }
