@@ -18,6 +18,9 @@ interface ElectricityTariffDao {
     @Query("SELECT * FROM electricity_tariffs ORDER BY effectiveFromEpochMillis ASC")
     suspend fun getAllForBackup(): List<ElectricityTariffEntity>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(tariffs: List<ElectricityTariffEntity>)
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(tariff: ElectricityTariffEntity)
 }

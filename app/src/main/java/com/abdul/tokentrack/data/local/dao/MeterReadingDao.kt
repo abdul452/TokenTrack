@@ -21,6 +21,9 @@ interface MeterReadingDao {
     @Query("SELECT * FROM meter_readings ORDER BY recordedAtEpochMillis ASC")
     suspend fun getAllForBackup(): List<MeterReadingEntity>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(readings: List<MeterReadingEntity>)
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(reading: MeterReadingEntity)
 
