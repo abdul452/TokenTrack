@@ -787,11 +787,18 @@ private fun DashboardTrendCard(
 }
 
 private fun formatCompactRupiah(amount: Long): String {
-    val compact = java.text.NumberFormat.getCompactNumberInstance(
-        java.util.Locale.forLanguageTag("id-ID"),
-        java.text.NumberFormat.Style.SHORT
-    ).format(amount)
-    return "Rp$compact"
+    return when {
+        amount >= 1_000_000_000L -> "Rp" + String.format(
+            java.util.Locale.forLanguageTag("id-ID"), "%.1f M", amount / 1_000_000_000.0
+        )
+        amount >= 1_000_000L -> "Rp" + String.format(
+            java.util.Locale.forLanguageTag("id-ID"), "%.1f jt", amount / 1_000_000.0
+        )
+        amount >= 1_000L -> "Rp" + String.format(
+            java.util.Locale.forLanguageTag("id-ID"), "%.0f rb", amount / 1_000.0
+        )
+        else -> "Rp$amount"
+    }
 }
 
 @Composable
