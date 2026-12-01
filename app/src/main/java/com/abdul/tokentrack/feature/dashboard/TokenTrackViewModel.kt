@@ -281,14 +281,21 @@ class TokenTrackViewModel @Inject constructor(
         val today = java.time.LocalDate.now()
         return (5 downTo 0).map { offset ->
             val month = today.minusMonths(offset.toLong())
-            val cost = calculationEngine.calculateMonthlyCostRupiah(
-                intervals = intervals,
-                tariffs = tariffs,
-                meterId = meterId,
-                year = month.year,
-                month = month.monthValue,
-                zoneId = zone
-            )
+            val monthHasUsage = intervals.any { interval ->
+                val closingDate = java.time.Instant.ofEpochMilli(interval.endEpochMillis)
+                    .atZone(zone).toLocalDate()
+                closingDate.year == month.year && closingDate.monthValue == month.monthValue
+            }
+            val cost = if (monthHasUsage) {
+                calculationEngine.calculateMonthlyCostRupiah(
+                    intervals = intervals,
+                    tariffs = tariffs,
+                    meterId = meterId,
+                    year = month.year,
+                    month = month.monthValue,
+                    zoneId = zone
+                )
+            } else null
             val label = month.month.getDisplayName(
                 java.time.format.TextStyle.SHORT,
                 java.util.Locale.forLanguageTag("id-ID")
