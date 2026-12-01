@@ -61,6 +61,7 @@ data class TokenTrackUiState(
     val tariffPerKwh: String = "Belum diatur",
     val monthlyEstimatedCost: String = "—",
     val reportBars: List<Pair<String, Float>> = emptyList(),
+    val reportCostBars: List<Pair<String, Float>> = emptyList(),
     val monthlyReports: List<MonthlyReportRowUi> = emptyList(),
     val transactions: List<TransactionRowUi> = emptyList(),
     val errorMessage: String? = null,
@@ -131,6 +132,7 @@ class TokenTrackViewModel @Inject constructor(
                 currentMonth.monthValue, java.time.ZoneId.systemDefault()
             )
             val reportBars = buildMonthlyBars(summary.usageIntervals)
+            val reportCostBars = buildMonthlyCostBars(summary.usageIntervals, tariffs, meter.id)
             val monthlyReports = buildMonthlyReports(summary.usageIntervals, tariffs, meter.id)
             _uiState.value = _uiState.value.copy(
                 estimatedValue = energyValue?.let { rupiah(it) } ?: "Belum ada tarif",
@@ -140,6 +142,7 @@ class TokenTrackViewModel @Inject constructor(
                 } ?: "Belum diatur",
                 monthlyEstimatedCost = monthCost?.let { rupiah(it) } ?: "Tarif belum tersedia",
                 reportBars = reportBars,
+                reportCostBars = reportCostBars,
                 monthlyReports = monthlyReports,
                 actualBalance = summary.actualBalanceKwh?.let { "${it.stripTrailingZeros().toPlainString()} kWh" } ?: "Belum ada saldo",
                 projectedBalance = summary.projectedBalanceKwh?.let { "${it.stripTrailingZeros().toPlainString()} kWh" } ?: "Belum cukup data",
@@ -265,6 +268,32 @@ class TokenTrackViewModel @Inject constructor(
                 java.util.Locale.forLanguageTag("id-ID")
             )
             label to (usage / 1000f)
+        }
+    }
+
+
+    private fun buildMonthlyCostBars(
+        intervals: List<com.abdul.tokentrack.domain.model.UsageInterval>,
+        tariffs: List<com.abdul.tokentrack.domain.model.ElectricityTariff>,
+        meterId: String
+    ): List<Pair<String, Float>> {
+        val zone = java.time.ZoneId.systemDefault()
+        val today = java.time.LocalDate.now()
+        return (5 downTo 0).map { offset ->
+            val month = today.minusMonths(offset.toLong())
+            val cost = calculationEngine.calculateMonthlyCostRupiah(
+                intervals = intervals,
+                tariffs = tariffs,
+                meterId = meterId,
+                year = month.year,
+                month = month.monthValue,
+                zoneId = zone
+            )
+            val label = month.month.getDisplayName(
+                java.time.format.TextStyle.SHORT,
+                java.util.Locale.forLanguageTag("id-ID")
+            )
+            label to (cost?.toFloat() ?: -1f)
         }
     }
 
