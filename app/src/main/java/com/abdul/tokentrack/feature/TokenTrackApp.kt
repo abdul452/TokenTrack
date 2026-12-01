@@ -432,9 +432,17 @@ private fun DashboardContent(
     Scaffold(
         topBar = {
             TopAppBar(title = {
-                Column {
-                    Text("Halo, ${googleAccountName ?: state.meterName} 👋", style = MaterialTheme.typography.titleLarge)
-                    Text("Ringkasan listrik rumahmu", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Halo, ${googleAccountName ?: state.meterName} 👋",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "Pantau energi, kendalikan penggunaan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             })
         },
@@ -442,16 +450,27 @@ private fun DashboardContent(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 18.dp, top = 10.dp, end = 18.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item { BalanceHero(state) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetricCard("Pemakaian bulan ini", state.monthlyUsage, SoftBlue, Modifier.weight(1f))
-                    MetricCard("Rata-rata harian", state.averageDaily, SoftGreen, Modifier.weight(1f))
+                    MetricCard(
+                        "Pemakaian bulan ini",
+                        state.monthlyUsage,
+                        SoftBlue,
+                        Modifier.weight(1f)
+                    )
+                    MetricCard(
+                        "Rata-rata harian",
+                        state.averageDaily,
+                        SoftGreen,
+                        Modifier.weight(1f)
+                    )
                 }
             }
+            item { DashboardTrendCard(state.reportBars) }
             item {
                 Text(
                     "Aksi cepat",
@@ -485,9 +504,11 @@ private fun DashboardContent(
                 }
             }
             if (state.transactions.isEmpty()) {
-                item { Text("Belum ada transaksi. Mulai dengan mencatat pembelian token atau pembacaan meter.") }
+                item {
+                    Text("Belum ada transaksi. Mulai dengan mencatat pembelian token atau pembacaan meter.")
+                }
             } else {
-                items(state.transactions.take(4)) { TransactionCard(it) }
+                items(state.transactions.take(4), key = { it.recordId }) { TransactionCard(it) }
             }
         }
     }
@@ -533,40 +554,159 @@ private fun QuickActionCard(
 private fun BalanceHero(state: TokenTrackUiState) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = Navy)
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("ESTIMASI SALDO SEKARANG", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelMedium)
-                Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFFFFD166), modifier = Modifier.size(22.dp))
+        Column(
+            Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        "ESTIMASI SALDO SEKARANG",
+                        color = Color(0xFFC7D5E8),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "Berdasarkan catatan meter terakhir",
+                        color = Color(0xFF9FB4CE),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape).background(Color(0x22FFD166)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Bolt,
+                        contentDescription = null,
+                        tint = Color(0xFFFFD166),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
             Text(
                 state.projectedBalance,
                 color = Color.White,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
             )
-            Text("Saldo aktual terakhir: ${state.actualBalance}", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.bodySmall)
-            Row {
-                Column(Modifier.weight(1f)) {
-                    Text("Estimasi sisa hari", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
-                    Text(state.remainingDays, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("Estimasi nilai energi", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
-                    Text(state.estimatedValue, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.BarChart,
+                    contentDescription = null,
+                    tint = Color(0xFF9FB4CE),
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    "Saldo aktual terakhir: ${state.actualBalance}",
+                    color = Color(0xFFC7D5E8),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BalanceDetail(
+                    title = "Estimasi sisa hari",
+                    value = state.remainingDays,
+                    modifier = Modifier.weight(1f)
+                )
+                BalanceDetail(
+                    title = "Estimasi nilai energi",
+                    value = state.estimatedValue,
+                    modifier = Modifier.weight(1f)
+                )
             }
             Text(
-                "Perkiraan berdasarkan pembacaan terakhir, pembelian token, dan rata-rata pemakaian.",
-                color = Color(0xFFC7D5E8),
+                "Nilai dan sisa hari merupakan estimasi, bukan saldo uang tunai.",
+                color = Color(0xFF9FB4CE),
                 style = MaterialTheme.typography.labelSmall
             )
         }
     }
 }
+
+@Composable
+private fun BalanceDetail(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.09f))
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(title, color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
+        Text(
+            value,
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun DashboardTrendCard(data: List<Pair<String, Float>>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Tren pemakaian",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "6 bulan terakhir",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    Icons.Default.BarChart,
+                    contentDescription = null,
+                    tint = PrimaryBlue
+                )
+            }
+            if (data.all { it.second <= 0f }) {
+                Text(
+                    "Catat pembacaan meter secara berkala untuk melihat tren pemakaian.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                MonthlyUsageChart(data)
+            }
+        }
+    }
+}
+
 
 @Composable
 private fun MetricCard(title: String, value: String, color: Color, modifier: Modifier = Modifier) {
