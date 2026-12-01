@@ -470,7 +470,7 @@ private fun DashboardContent(
                     )
                 }
             }
-            item { DashboardTrendCard(state.reportBars) }
+            item { DashboardTrendCard(state.reportBars, state.reportCostBars) }
             item {
                 Text(
                     "Aksi cepat",
@@ -535,6 +535,14 @@ private fun DashboardOverviewPreview() {
                     "Sep" to 66f,
                     "Okt" to 74f,
                     "Nov" to 68f
+                ),
+                reportCostBars = listOf(
+                    "Jun" to 88_000f,
+                    "Jul" to 104_000f,
+                    "Agu" to 96_000f,
+                    "Sep" to 112_000f,
+                    "Okt" to 119_000f,
+                    "Nov" to 102_000f
                 )
             ),
             googleAccountName = "Aira",
@@ -692,7 +700,14 @@ private fun BalanceDetail(
 }
 
 @Composable
-private fun DashboardTrendCard(data: List<Pair<String, Float>>) {
+private fun DashboardTrendCard(
+    usageData: List<Pair<String, Float>>,
+    costData: List<Pair<String, Float>>
+) {
+    var showCost by rememberSaveable { mutableStateOf(false) }
+    val chartData = if (showCost) costData else usageData
+    val hasChartData = chartData.any { it.second > 0f }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -700,7 +715,7 @@ private fun DashboardTrendCard(data: List<Pair<String, Float>>) {
     ) {
         Column(
             Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 Modifier.fillMaxWidth(),
@@ -714,7 +729,7 @@ private fun DashboardTrendCard(data: List<Pair<String, Float>>) {
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "6 bulan terakhir",
+                        if (showCost) "Estimasi biaya per bulan" else "Pemakaian energi per bulan",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -725,19 +740,59 @@ private fun DashboardTrendCard(data: List<Pair<String, Float>>) {
                     tint = PrimaryBlue
                 )
             }
-            if (data.all { it.second <= 0f }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(
+                    selected = !showCost,
+                    onClick = { showCost = false },
+                    label = { Text("Pemakaian (kWh)") }
+                )
+                androidx.compose.material3.FilterChip(
+                    selected = showCost,
+                    onClick = { showCost = true },
+                    label = { Text("Estimasi biaya (Rp)") }
+                )
+            }
+            if (!hasChartData) {
                 Text(
-                    "Catat pembacaan meter secara berkala untuk melihat tren pemakaian.",
+                    if (showCost) {
+                        "Belum ada estimasi biaya. Pastikan data pembacaan meter dan tarif listrik sudah tersedia."
+                    } else {
+                        "Catat pembacaan meter secara berkala untuk melihat tren pemakaian."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                MonthlyUsageChart(data)
+                MonthlyUsageChart(
+                    data = chartData,
+                    valueFormatter = { value ->
+                        if (showCost) {
+                            if (value < 0f) "—" else formatCompactRupiah(value.toLong())
+                        } else {
+                            String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", value)
+                        }
+                    },
+                    showNegativeAsZero = showCost
+                )
+                if (showCost && chartData.any { it.second < 0f }) {
+                    Text(
+                        "— berarti tarif belum tersedia untuk periode tersebut.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
 }
 
+private fun formatCompactRupiah(amount: Long): String {
+    val compact = java.text.NumberFormat.getCompactNumberInstance(
+        java.util.Locale.forLanguageTag("id-ID"),
+        java.text.NumberFormat.Style.SHORT
+    ).format(amount)
+    return "Rp$compact"
+}
 
 @Composable
 private fun MetricCard(title: String, value: String, color: Color, modifier: Modifier = Modifier) {
@@ -905,18 +960,25 @@ private fun SettingsContent(
 
 
 @Composable
-private fun MonthlyUsageChart(data: List<Pair<String, Float>>) {
+private fun MonthlyUsageChart(
+    data: List<Pair<String, Float>>,
+    valueFormatter: (Float) -> String = {
+        String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", it)
+    },
+    showNegativeAsZero: Boolean = false
+) {
     if (data.isEmpty()) {
         Text("Belum ada data pemakaian.")
         return
     }
-    val maxValue = (data.maxOfOrNull { it.second } ?: 0f).coerceAtLeast(1f)
+    val maxValue = (data.maxOfOrNull { it.second.coerceAtLeast(0f) } ?: 0f).coerceAtLeast(1f)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Canvas(Modifier.fillMaxWidth().height(150.dp)) {
             val slot = size.width / data.size
             val barWidth = slot * 0.48f
             data.forEachIndexed { index, item ->
-                val barHeight = (item.second / maxValue) * size.height * 0.82f
+                val safeValue = item.second.coerceAtLeast(0f)
+                val barHeight = (safeValue / maxValue) * size.height * 0.82f
                 val left = slot * index + (slot - barWidth) / 2f
                 drawRoundRect(
                     color = PrimaryBlue,
@@ -928,9 +990,16 @@ private fun MonthlyUsageChart(data: List<Pair<String, Float>>) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             data.forEach { (label, value) ->
-                Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+                ) {
                     Text(label, style = MaterialTheme.typography.labelSmall)
-                    Text(String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", value), style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        if (showNegativeAsZero && value < 0f) "—" else valueFormatter(value),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
                 }
             }
         }
