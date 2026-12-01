@@ -515,6 +515,37 @@ private fun DashboardContent(
 }
 
 
+@Preview(showBackground = true, backgroundColor = 0xFFF5F8FC, heightDp = 900)
+@Composable
+private fun DashboardOverviewPreview() {
+    TokenTrackTheme {
+        DashboardContent(
+            state = TokenTrackUiState(
+                meterName = "Rumah",
+                actualBalance = "42.50 kWh",
+                projectedBalance = "38.75 kWh",
+                averageDaily = "2.35 kWh/hari",
+                remainingDays = "16.5 hari",
+                monthlyUsage = "68.40 kWh",
+                estimatedValue = "Rp55.990",
+                reportBars = listOf(
+                    "Jun" to 61f,
+                    "Jul" to 72f,
+                    "Agu" to 58f,
+                    "Sep" to 66f,
+                    "Okt" to 74f,
+                    "Nov" to 68f
+                )
+            ),
+            googleAccountName = "Aira",
+            onAddPurchase = {},
+            onAddReading = {},
+            onScanMeter = {}
+        )
+    }
+}
+
+
 @Composable
 private fun QuickActionCard(
     title: String,
