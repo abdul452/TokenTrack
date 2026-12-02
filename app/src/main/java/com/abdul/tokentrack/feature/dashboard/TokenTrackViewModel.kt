@@ -48,7 +48,8 @@ data class MonthlyReportRowUi(
     val monthStartEpochMillis: Long = 0L,
     val usageMilliKwh: Long = 0L,
     val estimatedCostRupiah: Long? = null,
-    val hasUsageData: Boolean = false
+    val hasUsageData: Boolean = false,
+    val elapsedMillis: Long = 0L
 )
 
 data class TokenTrackUiState(
@@ -363,7 +364,8 @@ class TokenTrackViewModel @Inject constructor(
                 monthStartEpochMillis = month.atStartOfDay(zone).toInstant().toEpochMilli(),
                 usageMilliKwh = usageMilli,
                 estimatedCostRupiah = cost,
-                hasUsageData = monthIntervals.isNotEmpty()
+                hasUsageData = monthIntervals.isNotEmpty(),
+                elapsedMillis = monthIntervals.sumOf { (it.endEpochMillis - it.startEpochMillis).coerceAtLeast(0L) }
             )
         }.asReversed()
     }
