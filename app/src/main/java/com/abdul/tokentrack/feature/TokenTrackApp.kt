@@ -2,6 +2,9 @@ package com.abdul.tokentrack.feature
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import android.graphics.Color as AndroidColor
 import android.content.Context
 import android.content.pm.PackageManager
@@ -78,6 +81,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -85,6 +89,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Button
+import androidx.compose.material3.Switch
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -181,6 +186,18 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
             context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE)
                 .getString("google_account_name", null)
         )
+    }
+    val alertPreferences = remember {
+        context.getSharedPreferences("alert_preferences", Context.MODE_PRIVATE)
+    }
+    var alertsEnabled by rememberSaveable {
+        mutableStateOf(alertPreferences.getBoolean("enabled", true))
+    }
+    var lowBalanceThreshold by rememberSaveable {
+        mutableStateOf(alertPreferences.getInt("low_balance_kwh", 20))
+    }
+    var lowDaysThreshold by rememberSaveable {
+        mutableStateOf(alertPreferences.getInt("low_days", 7))
     }
     val navController = rememberNavController()
     var showPurchase by rememberSaveable { mutableStateOf(false) }
@@ -296,7 +313,10 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                     googleAccountName = googleAccountName,
                     onAddPurchase = { showPurchase = true },
                     onAddReading = { showReading = true },
-                    onScanMeter = { showMeterScanner = true }
+                    onScanMeter = { showMeterScanner = true },
+                    alertsEnabled = alertsEnabled,
+                    lowBalanceThreshold = lowBalanceThreshold,
+                    lowDaysThreshold = lowDaysThreshold
                 )
             }
             composable("transactions") {
@@ -315,6 +335,19 @@ fun TokenTrackApp(viewModel: TokenTrackViewModel = hiltViewModel()) {
                         googleAccountName = name
                         context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE)
                             .edit().putString("google_account_name", name).apply()
+                    },
+                    alertsEnabled = alertsEnabled,
+                    lowBalanceThreshold = lowBalanceThreshold,
+                    lowDaysThreshold = lowDaysThreshold,
+                    onAlertSettingsChanged = { enabled, kwh, days ->
+                        alertsEnabled = enabled
+                        lowBalanceThreshold = kwh
+                        lowDaysThreshold = days
+                        alertPreferences.edit()
+                            .putBoolean("enabled", enabled)
+                            .putInt("low_balance_kwh", kwh)
+                            .putInt("low_days", days)
+                            .apply()
                     }
                 )
             }
@@ -429,7 +462,10 @@ private fun DashboardContent(
     googleAccountName: String?,
     onAddPurchase: () -> Unit,
     onAddReading: () -> Unit,
-    onScanMeter: () -> Unit
+    onScanMeter: () -> Unit,
+    alertsEnabled: Boolean,
+    lowBalanceThreshold: Int,
+    lowDaysThreshold: Int
 ) {
     Scaffold(
         topBar = {
@@ -456,6 +492,9 @@ private fun DashboardContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item { BalanceHero(state) }
+            if (alertsEnabled && shouldShowLowBalanceAlert(state, lowBalanceThreshold, lowDaysThreshold)) {
+                item { LowBalanceAlertCard(state) }
+            }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MetricCard(
@@ -550,7 +589,10 @@ private fun DashboardOverviewPreview() {
             googleAccountName = "Aira",
             onAddPurchase = {},
             onAddReading = {},
-            onScanMeter = {}
+            onScanMeter = {},
+            alertsEnabled = true,
+            lowBalanceThreshold = 20,
+            lowDaysThreshold = 7
         )
     }
 }
@@ -1244,12 +1286,22 @@ private fun MonthlyReportCard(report: MonthlyReportRowUi) {
 private fun SettingsContent(
     state: TokenTrackUiState,
     onEditTariff: () -> Unit,
-    onGoogleAccountNameChanged: (String) -> Unit
+    onGoogleAccountNameChanged: (String) -> Unit,
+    alertsEnabled: Boolean,
+    lowBalanceThreshold: Int,
+    lowDaysThreshold: Int,
+    onAlertSettingsChanged: (Boolean, Int, Int) -> Unit
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text("Pengaturan") }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Meter aktif", style = MaterialTheme.typography.titleMedium)
             Text(state.meterName)
+            LowBalanceAlertSettingsCard(
+                enabled = alertsEnabled,
+                balanceThreshold = lowBalanceThreshold,
+                daysThreshold = lowDaysThreshold,
+                onChanged = onAlertSettingsChanged
+            )
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Tarif listrik", style = MaterialTheme.typography.titleMedium)
@@ -2234,5 +2286,106 @@ private fun ReportsSummaryGridPreview() {
                 monthlyReports = reports
             )
         )
+    }
+}
+
+private fun parseKwhValue(value: String): Double? =
+    Regex("[0-9]+(?:[.,][0-9]+)?").find(value)?.value?.replace(",", ".")?.toDoubleOrNull()
+
+private fun parseDaysValue(value: String): Double? =
+    Regex("[0-9]+(?:[.,][0-9]+)?").find(value)?.value?.replace(",", ".")?.toDoubleOrNull()
+
+private fun shouldShowLowBalanceAlert(
+    state: TokenTrackUiState,
+    balanceThreshold: Int,
+    daysThreshold: Int
+): Boolean {
+    val balance = parseKwhValue(state.projectedBalance) ?: return false
+    val days = parseDaysValue(state.remainingDays)
+    return balance <= balanceThreshold || (days != null && days <= daysThreshold)
+}
+
+@Composable
+private fun LowBalanceAlertCard(state: TokenTrackUiState) {
+    val balance = parseKwhValue(state.projectedBalance)
+    val days = parseDaysValue(state.remainingDays)
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0))
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = Color(0xFFB86A00))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Token listrik hampir habis", fontWeight = FontWeight.SemiBold, color = Color(0xFF8A4B00))
+                Text(
+                    buildString {
+                        append(balance?.let { String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f kWh tersisa", it) } ?: state.projectedBalance)
+                        if (days != null) append(" • ± ${days.toInt()} hari lagi")
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text("Silakan isi ulang token listrik Anda.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LowBalanceAlertSettingsCard(
+    enabled: Boolean,
+    balanceThreshold: Int,
+    daysThreshold: Int,
+    onChanged: (Boolean, Int, Int) -> Unit
+) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = SoftBlue)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = PrimaryBlue)
+                Spacer(Modifier.size(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Peringatan token hampir habis", fontWeight = FontWeight.SemiBold)
+                    Text("Ingatkan sebelum listrik padam", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = enabled, onCheckedChange = { onChanged(it, balanceThreshold, daysThreshold) })
+            }
+            if (enabled) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Batas sisa listrik", style = MaterialTheme.typography.bodyMedium)
+                        Text("$balanceThreshold kWh", fontWeight = FontWeight.SemiBold)
+                    }
+                    androidx.compose.material3.Slider(
+                        value = balanceThreshold.toFloat(),
+                        onValueChange = { onChanged(true, it.toInt().coerceIn(5, 100), daysThreshold) },
+                        valueRange = 5f..100f,
+                        steps = 18
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Batas estimasi sisa hari", style = MaterialTheme.typography.bodyMedium)
+                        Text("$daysThreshold hari", fontWeight = FontWeight.SemiBold)
+                    }
+                    androidx.compose.material3.Slider(
+                        value = daysThreshold.toFloat(),
+                        onValueChange = { onChanged(true, balanceThreshold, it.toInt().coerceIn(1, 30)) },
+                        valueRange = 1f..30f,
+                        steps = 28
+                    )
+                    Text(
+                        "Peringatan muncul jika sisa kWh ATAU estimasi sisa hari mencapai batas.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
     }
 }
