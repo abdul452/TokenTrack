@@ -956,8 +956,8 @@ private fun ReportsContent(state: TokenTrackUiState) {
     val previousUsage = previousReports.filter { it.hasUsageData }.sumOf { it.usageMilliKwh }
     val comparisonLabel = when {
         selectedPeriod == "all" -> "Perbandingan tidak tersedia untuk semua histori"
-        previousReports.isEmpty() || previousUsage <= 0L ->
-            "Belum ada data periode sebelumnya untuk dibandingkan"
+        previousReports.size < filteredReports.size || previousUsage <= 0L ->
+            "Data periode sebelumnya belum cukup untuk perbandingan yang setara"
         else -> {
             val changePercent = (totalUsageMilli - previousUsage).toDouble() /
                 previousUsage.toDouble() * 100.0
