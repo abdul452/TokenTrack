@@ -432,9 +432,17 @@ private fun DashboardContent(
     Scaffold(
         topBar = {
             TopAppBar(title = {
-                Column {
-                    Text("Halo, ${googleAccountName ?: state.meterName} 👋", style = MaterialTheme.typography.titleLarge)
-                    Text("Ringkasan listrik rumahmu", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Halo, ${googleAccountName ?: state.meterName} 👋",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "Pantau energi, kendalikan penggunaan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             })
         },
@@ -442,16 +450,27 @@ private fun DashboardContent(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 18.dp, top = 10.dp, end = 18.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item { BalanceHero(state) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MetricCard("Pemakaian bulan ini", state.monthlyUsage, SoftBlue, Modifier.weight(1f))
-                    MetricCard("Rata-rata harian", state.averageDaily, SoftGreen, Modifier.weight(1f))
+                    MetricCard(
+                        "Pemakaian bulan ini",
+                        state.monthlyUsage,
+                        SoftBlue,
+                        Modifier.weight(1f)
+                    )
+                    MetricCard(
+                        "Rata-rata harian",
+                        state.averageDaily,
+                        SoftGreen,
+                        Modifier.weight(1f)
+                    )
                 }
             }
+            item { DashboardTrendCard(state.reportBars, state.reportCostBars) }
             item {
                 Text(
                     "Aksi cepat",
@@ -485,11 +504,52 @@ private fun DashboardContent(
                 }
             }
             if (state.transactions.isEmpty()) {
-                item { Text("Belum ada transaksi. Mulai dengan mencatat pembelian token atau pembacaan meter.") }
+                item {
+                    Text("Belum ada transaksi. Mulai dengan mencatat pembelian token atau pembacaan meter.")
+                }
             } else {
-                items(state.transactions.take(4)) { TransactionCard(it) }
+                items(state.transactions.take(4), key = { it.recordId }) { TransactionCard(it) }
             }
         }
+    }
+}
+
+
+@Preview(showBackground = true, backgroundColor = 0xFFF5F8FC, heightDp = 900)
+@Composable
+private fun DashboardOverviewPreview() {
+    TokenTrackTheme {
+        DashboardContent(
+            state = TokenTrackUiState(
+                meterName = "Rumah",
+                actualBalance = "42.50 kWh",
+                projectedBalance = "38.75 kWh",
+                averageDaily = "2.35 kWh/hari",
+                remainingDays = "16.5 hari",
+                monthlyUsage = "68.40 kWh",
+                estimatedValue = "Rp55.990",
+                reportBars = listOf(
+                    "Jun" to 61f,
+                    "Jul" to 72f,
+                    "Agu" to 58f,
+                    "Sep" to 66f,
+                    "Okt" to 74f,
+                    "Nov" to 68f
+                ),
+                reportCostBars = listOf(
+                    "Jun" to 88_000f,
+                    "Jul" to 104_000f,
+                    "Agu" to 96_000f,
+                    "Sep" to 112_000f,
+                    "Okt" to 119_000f,
+                    "Nov" to 102_000f
+                )
+            ),
+            googleAccountName = "Aira",
+            onAddPurchase = {},
+            onAddReading = {},
+            onScanMeter = {}
+        )
     }
 }
 
@@ -533,38 +593,211 @@ private fun QuickActionCard(
 private fun BalanceHero(state: TokenTrackUiState) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = Navy)
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("ESTIMASI SALDO SEKARANG", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelMedium)
-                Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFFFFD166), modifier = Modifier.size(22.dp))
+        Column(
+            Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        "ESTIMASI SALDO SEKARANG",
+                        color = Color(0xFFC7D5E8),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "Berdasarkan catatan meter terakhir",
+                        color = Color(0xFF9FB4CE),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape).background(Color(0x22FFD166)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Bolt,
+                        contentDescription = null,
+                        tint = Color(0xFFFFD166),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
             Text(
                 state.projectedBalance,
                 color = Color.White,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
             )
-            Text("Saldo aktual terakhir: ${state.actualBalance}", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.bodySmall)
-            Row {
-                Column(Modifier.weight(1f)) {
-                    Text("Estimasi sisa hari", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
-                    Text(state.remainingDays, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("Estimasi nilai energi", color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
-                    Text(state.estimatedValue, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.BarChart,
+                    contentDescription = null,
+                    tint = Color(0xFF9FB4CE),
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    "Saldo aktual terakhir: ${state.actualBalance}",
+                    color = Color(0xFFC7D5E8),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BalanceDetail(
+                    title = "Estimasi sisa hari",
+                    value = state.remainingDays,
+                    modifier = Modifier.weight(1f)
+                )
+                BalanceDetail(
+                    title = "Estimasi nilai energi",
+                    value = state.estimatedValue,
+                    modifier = Modifier.weight(1f)
+                )
             }
             Text(
-                "Perkiraan berdasarkan pembacaan terakhir, pembelian token, dan rata-rata pemakaian.",
-                color = Color(0xFFC7D5E8),
+                "Nilai dan sisa hari merupakan estimasi, bukan saldo uang tunai.",
+                color = Color(0xFF9FB4CE),
                 style = MaterialTheme.typography.labelSmall
             )
         }
+    }
+}
+
+@Composable
+private fun BalanceDetail(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.09f))
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(title, color = Color(0xFFC7D5E8), style = MaterialTheme.typography.labelSmall)
+        Text(
+            value,
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun DashboardTrendCard(
+    usageData: List<Pair<String, Float>>,
+    costData: List<Pair<String, Float>>
+) {
+    var showCost by rememberSaveable { mutableStateOf(false) }
+    val chartData = if (showCost) costData else usageData
+    val hasChartData = chartData.any { it.second > 0f }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Tren pemakaian",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        if (showCost) "Estimasi biaya per bulan" else "Pemakaian energi per bulan",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    Icons.Default.BarChart,
+                    contentDescription = null,
+                    tint = PrimaryBlue
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(
+                    selected = !showCost,
+                    onClick = { showCost = false },
+                    label = { Text("Pemakaian (kWh)") }
+                )
+                androidx.compose.material3.FilterChip(
+                    selected = showCost,
+                    onClick = { showCost = true },
+                    label = { Text("Estimasi biaya (Rp)") }
+                )
+            }
+            if (!hasChartData) {
+                Text(
+                    if (showCost) {
+                        "Belum ada estimasi biaya. Pastikan data pembacaan meter dan tarif listrik sudah tersedia."
+                    } else {
+                        "Catat pembacaan meter secara berkala untuk melihat tren pemakaian."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                MonthlyUsageChart(
+                    data = chartData,
+                    valueFormatter = { value ->
+                        if (showCost) {
+                            if (value < 0f) "—" else formatCompactRupiah(value.toLong())
+                        } else {
+                            String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", value)
+                        }
+                    },
+                    showNegativeAsZero = showCost
+                )
+                if (showCost && chartData.any { it.second < 0f }) {
+                    Text(
+                        "— berarti tarif belum tersedia untuk periode tersebut.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatCompactRupiah(amount: Long): String {
+    return when {
+        amount >= 1_000_000_000L -> "Rp" + String.format(
+            java.util.Locale.forLanguageTag("id-ID"), "%.1f M", amount / 1_000_000_000.0
+        )
+        amount >= 1_000_000L -> "Rp" + String.format(
+            java.util.Locale.forLanguageTag("id-ID"), "%.1f jt", amount / 1_000_000.0
+        )
+        amount >= 1_000L -> "Rp" + String.format(
+            java.util.Locale.forLanguageTag("id-ID"), "%.0f rb", amount / 1_000.0
+        )
+        else -> "Rp$amount"
     }
 }
 
@@ -734,18 +967,25 @@ private fun SettingsContent(
 
 
 @Composable
-private fun MonthlyUsageChart(data: List<Pair<String, Float>>) {
+private fun MonthlyUsageChart(
+    data: List<Pair<String, Float>>,
+    valueFormatter: (Float) -> String = {
+        String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", it)
+    },
+    showNegativeAsZero: Boolean = false
+) {
     if (data.isEmpty()) {
         Text("Belum ada data pemakaian.")
         return
     }
-    val maxValue = (data.maxOfOrNull { it.second } ?: 0f).coerceAtLeast(1f)
+    val maxValue = (data.maxOfOrNull { it.second.coerceAtLeast(0f) } ?: 0f).coerceAtLeast(1f)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Canvas(Modifier.fillMaxWidth().height(150.dp)) {
             val slot = size.width / data.size
             val barWidth = slot * 0.48f
             data.forEachIndexed { index, item ->
-                val barHeight = (item.second / maxValue) * size.height * 0.82f
+                val safeValue = item.second.coerceAtLeast(0f)
+                val barHeight = (safeValue / maxValue) * size.height * 0.82f
                 val left = slot * index + (slot - barWidth) / 2f
                 drawRoundRect(
                     color = PrimaryBlue,
@@ -757,9 +997,16 @@ private fun MonthlyUsageChart(data: List<Pair<String, Float>>) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             data.forEach { (label, value) ->
-                Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+                ) {
                     Text(label, style = MaterialTheme.typography.labelSmall)
-                    Text(String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", value), style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        if (showNegativeAsZero && value < 0f) "—" else valueFormatter(value),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
                 }
             }
         }
