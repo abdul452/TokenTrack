@@ -64,6 +64,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -941,10 +942,11 @@ private fun ReportsContent(state: TokenTrackUiState) {
     val chartData = chartReports.map { report ->
         val date = java.time.Instant.ofEpochMilli(report.monthStartEpochMillis)
             .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-        val label = date.month.getDisplayName(
+        val monthLabel = date.month.getDisplayName(
             java.time.format.TextStyle.SHORT,
             java.util.Locale.forLanguageTag("id-ID")
         )
+        val label = if (selectedPeriod == "all") "$monthLabel '${date.year.toString().takeLast(2)}" else monthLabel
         val value = if (showCost) {
             report.estimatedCostRupiah?.toFloat() ?: -1f
         } else report.usageMilliKwh / 1000f
@@ -953,7 +955,7 @@ private fun ReportsContent(state: TokenTrackUiState) {
 
     Scaffold(topBar = { TopAppBar(title = { Text("Laporan") }) }) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).padding(18.dp),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Periode laporan", style = MaterialTheme.typography.titleMedium)
