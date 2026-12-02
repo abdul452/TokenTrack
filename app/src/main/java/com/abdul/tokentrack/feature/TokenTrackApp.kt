@@ -905,25 +905,183 @@ private fun TransactionsContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReportsContent(state: TokenTrackUiState) {
+    var selectedPeriod by rememberSaveable { mutableStateOf("6") }
+    var selectedYear by rememberSaveable { mutableStateOf(java.time.LocalDate.now().year) }
+    var yearMenuExpanded by remember { mutableStateOf(false) }
+    var showCost by rememberSaveable { mutableStateOf(false) }
+
+    val years = state.monthlyReports.mapNotNull { report ->
+        if (report.monthStartEpochMillis <= 0L) null
+        else java.time.Instant.ofEpochMilli(report.monthStartEpochMillis)
+            .atZone(java.time.ZoneId.systemDefault()).year
+    }.distinct().sortedDescending()
+    val effectiveYear = selectedYear.takeIf { it in years } ?: years.firstOrNull() ?: selectedYear
+    val filteredReports = when (selectedPeriod) {
+        "6" -> state.monthlyReports.take(6)
+        "12" -> state.monthlyReports.take(12)
+        "year" -> state.monthlyReports.filter { report ->
+            report.monthStartEpochMillis > 0L &&
+                java.time.Instant.ofEpochMilli(report.monthStartEpochMillis)
+                    .atZone(java.time.ZoneId.systemDefault()).year == effectiveYear
+        }
+        else -> state.monthlyReports
+    }
+    val totalUsageMilli = filteredReports.filter { it.hasUsageData }.sumOf { it.usageMilliKwh }
+    val hasAnyUsage = filteredReports.any { it.hasUsageData }
+    val hasMissingTariff = filteredReports.any { it.hasUsageData && it.estimatedCostRupiah == null }
+    val totalCost = filteredReports.filter { it.hasUsageData }.sumOf { it.estimatedCostRupiah ?: 0L }
+    val totalCostLabel = when {
+        !hasAnyUsage -> "Belum ada data"
+        hasMissingTariff -> "Tarif belum tersedia"
+        else -> formatReportRupiah(totalCost)
+    }
+    val chartReports = filteredReports.asReversed().let {
+        if (selectedPeriod == "all") it.takeLast(12) else it
+    }
+    val chartData = chartReports.map { report ->
+        val date = java.time.Instant.ofEpochMilli(report.monthStartEpochMillis)
+            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val label = date.month.getDisplayName(
+            java.time.format.TextStyle.SHORT,
+            java.util.Locale.forLanguageTag("id-ID")
+        )
+        val value = if (showCost) {
+            report.estimatedCostRupiah?.toFloat() ?: -1f
+        } else report.usageMilliKwh / 1000f
+        label to value
+    }
+
     Scaffold(topBar = { TopAppBar(title = { Text("Laporan") }) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Ringkasan bulan ini", style = MaterialTheme.typography.titleLarge)
-            MetricCard("Total pemakaian", state.monthlyUsage, SoftBlue, Modifier.fillMaxWidth())
-            MetricCard("Rata-rata harian", state.averageDaily, SoftGreen, Modifier.fillMaxWidth())
-            MetricCard("Estimasi biaya bulan ini", state.monthlyEstimatedCost, SoftBlue, Modifier.fillMaxWidth())
-            Text("Pemakaian 6 bulan terakhir", style = MaterialTheme.typography.titleMedium)
-            MonthlyUsageChart(state.reportBars)
-            Text("Rincian laporan bulanan", style = MaterialTheme.typography.titleMedium)
-            if (state.monthlyReports.isEmpty()) {
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Periode laporan", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                androidx.compose.material3.FilterChip(
+                    selected = selectedPeriod == "6",
+                    onClick = { selectedPeriod = "6" },
+                    label = { Text("6 bulan") }
+                )
+                androidx.compose.material3.FilterChip(
+                    selected = selectedPeriod == "12",
+                    onClick = { selectedPeriod = "12" },
+                    label = { Text("12 bulan") }
+                )
+                androidx.compose.material3.FilterChip(
+                    selected = selectedPeriod == "year",
+                    onClick = { selectedPeriod = "year" },
+                    label = { Text("Per tahun") }
+                )
+            }
+            androidx.compose.material3.FilterChip(
+                selected = selectedPeriod == "all",
+                onClick = { selectedPeriod = "all" },
+                label = { Text("Semua data") }
+            )
+            if (selectedPeriod == "year" && years.isNotEmpty()) {
+                Box {
+                    TextButton(onClick = { yearMenuExpanded = true }) {
+                        Text("Tahun $effectiveYear")
+                    }
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = yearMenuExpanded,
+                        onDismissRequest = { yearMenuExpanded = false }
+                    ) {
+                        years.forEach { year ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(year.toString()) },
+                                onClick = {
+                                    selectedYear = year
+                                    yearMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                when (selectedPeriod) {
+                    "6" -> "Ringkasan 6 bulan terakhir"
+                    "12" -> "Ringkasan 12 bulan terakhir"
+                    "year" -> "Ringkasan tahun $effectiveYear"
+                    else -> "Ringkasan seluruh histori"
+                },
+                style = MaterialTheme.typography.titleLarge
+            )
+            MetricCard(
+                "Total pemakaian",
+                if (hasAnyUsage) "${formatReportKwh(totalUsageMilli)} kWh" else "Belum ada data",
+                SoftBlue,
+                Modifier.fillMaxWidth()
+            )
+            MetricCard(
+                "Estimasi biaya",
+                totalCostLabel,
+                SoftGreen,
+                Modifier.fillMaxWidth()
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (selectedPeriod == "all") "Tren bulanan (12 bulan terbaru)" else "Tren bulanan",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    androidx.compose.material3.FilterChip(
+                        selected = !showCost,
+                        onClick = { showCost = false },
+                        label = { Text("kWh") }
+                    )
+                    androidx.compose.material3.FilterChip(
+                        selected = showCost,
+                        onClick = { showCost = true },
+                        label = { Text("Rp") }
+                    )
+                }
+            }
+            if (chartData.isNotEmpty()) {
+                MonthlyUsageChart(
+                    data = chartData,
+                    valueFormatter = { value ->
+                        if (showCost) formatCompactRupiah(value.toLong())
+                        else String.format(java.util.Locale.forLanguageTag("id-ID"), "%.1f", value)
+                    },
+                    showNegativeAsZero = showCost
+                )
+            } else {
+                Text("Belum ada data untuk periode ini.")
+            }
+
+            Text(
+                "Rincian laporan bulanan (${filteredReports.size} bulan)",
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (filteredReports.isEmpty()) {
                 Text("Belum ada data laporan.")
             } else {
-                state.monthlyReports.forEach { MonthlyReportCard(it) }
+                filteredReports.forEach { MonthlyReportCard(it) }
             }
-            Text("Pemakaian dihitung dari selisih pembacaan meter dan pembelian token dalam interval. Interval dimasukkan ke bulan berdasarkan tanggal pembacaan penutup.", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Pemakaian dihitung dari selisih pembacaan meter dan pembelian token dalam interval. Interval dimasukkan ke bulan berdasarkan tanggal pembacaan penutup. Untuk Semua data, grafik menampilkan 12 bulan terbaru dan daftar menampilkan seluruh histori.",
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }
 
+private fun formatReportKwh(milliKwh: Long): String =
+    java.math.BigDecimal(milliKwh).divide(java.math.BigDecimal(1000))
+        .stripTrailingZeros().toPlainString()
+
+private fun formatReportRupiah(amount: Long): String =
+    "Rp" + java.text.NumberFormat.getIntegerInstance(
+        java.util.Locale.forLanguageTag("id-ID")
+    ).format(amount)
 
 
 @Composable
