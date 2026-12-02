@@ -936,6 +936,43 @@ private fun ReportsContent(state: TokenTrackUiState) {
         hasMissingTariff -> "Tarif belum tersedia"
         else -> formatReportRupiah(totalCost)
     }
+    val totalElapsedMillis = filteredReports.sumOf { it.elapsedMillis }
+    val averageDailyLabel = if (hasAnyUsage && totalElapsedMillis > 0L) {
+        val average = totalUsageMilli.toDouble() / 1000.0 /
+            (totalElapsedMillis.toDouble() / 86_400_000.0)
+        String.format(java.util.Locale.forLanguageTag("id-ID"), "%.2f kWh/hari", average)
+    } else "Belum cukup data"
+
+    val previousReports = when (selectedPeriod) {
+        "6" -> state.monthlyReports.drop(6).take(6)
+        "12" -> state.monthlyReports.drop(12).take(12)
+        "year" -> state.monthlyReports.filter { report ->
+            report.monthStartEpochMillis > 0L &&
+                java.time.Instant.ofEpochMilli(report.monthStartEpochMillis)
+                    .atZone(java.time.ZoneId.systemDefault()).year == effectiveYear - 1
+        }
+        else -> emptyList()
+    }
+    val previousUsage = previousReports.filter { it.hasUsageData }.sumOf { it.usageMilliKwh }
+    val comparisonLabel = when {
+        selectedPeriod == "all" -> "Perbandingan tidak tersedia untuk semua histori"
+        previousReports.isEmpty() || previousUsage <= 0L ->
+            "Belum ada data periode sebelumnya untuk dibandingkan"
+        else -> {
+            val changePercent = (totalUsageMilli - previousUsage).toDouble() /
+                previousUsage.toDouble() * 100.0
+            val direction = when {
+                changePercent > 0.05 -> "Naik"
+                changePercent < -0.05 -> "Turun"
+                else -> "Stabil"
+            }
+            val formatted = String.format(
+                java.util.Locale.forLanguageTag("id-ID"), "%.1f%%",
+                kotlin.math.abs(changePercent)
+            )
+            "$direction $formatted dibanding periode sebelumnya"
+        }
+    }
     val chartReports = filteredReports.asReversed().let {
         if (selectedPeriod == "all") it.takeLast(12) else it
     }
@@ -1024,6 +1061,28 @@ private fun ReportsContent(state: TokenTrackUiState) {
                 SoftGreen,
                 Modifier.fillMaxWidth()
             )
+            MetricCard(
+                "Rata-rata pemakaian harian",
+                averageDailyLabel,
+                SoftBlue,
+                Modifier.fillMaxWidth()
+            )
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = SoftGreen)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Perbandingan pemakaian", style = MaterialTheme.typography.titleSmall)
+                    Text(comparisonLabel, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        when (selectedPeriod) {
+                            "6" -> "Dibandingkan dengan 6 bulan sebelumnya"
+                            "12" -> "Dibandingkan dengan 12 bulan sebelumnya"
+                            "year" -> "Dibandingkan dengan tahun ${effectiveYear - 1}"
+                            else -> "Pilih periode terbatas untuk melihat perbandingan"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
