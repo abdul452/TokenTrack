@@ -44,7 +44,11 @@ data class MonthlyReportRowUi(
     val periodLabel: String,
     val usageKwh: String,
     val estimatedCost: String,
-    val hasTariff: Boolean
+    val hasTariff: Boolean,
+    val monthStartEpochMillis: Long = 0L,
+    val usageMilliKwh: Long = 0L,
+    val estimatedCostRupiah: Long? = null,
+    val hasUsageData: Boolean = false
 )
 
 data class TokenTrackUiState(
@@ -310,24 +314,34 @@ class TokenTrackViewModel @Inject constructor(
         tariffs: List<com.abdul.tokentrack.domain.model.ElectricityTariff>,
         meterId: String
     ): List<MonthlyReportRowUi> {
+        if (intervals.isEmpty()) return emptyList()
+
         val zone = java.time.ZoneId.systemDefault()
-        val today = java.time.LocalDate.now()
-        return (5 downTo 0).map { offset ->
-            val month = today.minusMonths(offset.toLong())
+        val firstMonth = java.time.Instant.ofEpochMilli(
+            intervals.minOf { it.endEpochMillis }
+        ).atZone(zone).toLocalDate().withDayOfMonth(1)
+        val currentMonth = java.time.LocalDate.now().withDayOfMonth(1)
+        val monthCount = java.time.temporal.ChronoUnit.MONTHS
+            .between(firstMonth, currentMonth).toInt().coerceAtLeast(0)
+
+        return (0..monthCount).map { offset ->
+            val month = firstMonth.plusMonths(offset.toLong())
             val monthIntervals = intervals.filter { interval ->
                 val closing = java.time.Instant.ofEpochMilli(interval.endEpochMillis)
                     .atZone(zone).toLocalDate()
                 closing.year == month.year && closing.monthValue == month.monthValue
             }
             val usageMilli = monthIntervals.sumOf { it.usageMilliKwh }
-            val cost = calculationEngine.calculateMonthlyCostRupiah(
-                intervals = intervals,
-                tariffs = tariffs,
-                meterId = meterId,
-                year = month.year,
-                month = month.monthValue,
-                zoneId = zone
-            )
+            val cost = if (monthIntervals.isEmpty()) null else {
+                calculationEngine.calculateMonthlyCostRupiah(
+                    intervals = intervals,
+                    tariffs = tariffs,
+                    meterId = meterId,
+                    year = month.year,
+                    month = month.monthValue,
+                    zoneId = zone
+                )
+            }
             val first = monthIntervals.minByOrNull { it.startEpochMillis }
             val last = monthIntervals.maxByOrNull { it.endEpochMillis }
             val monthLabel = month.month.getDisplayName(
@@ -343,10 +357,15 @@ class TokenTrackViewModel @Inject constructor(
                 monthLabel = monthLabel,
                 periodLabel = period,
                 usageKwh = "${formatKwh(usageMilli)} kWh",
-                estimatedCost = cost?.let { rupiah(it) } ?: if (monthIntervals.isEmpty()) "—" else "Tarif belum tersedia",
-                hasTariff = cost != null
+                estimatedCost = cost?.let { rupiah(it) }
+                    ?: if (monthIntervals.isEmpty()) "Belum ada data" else "Tarif belum tersedia",
+                hasTariff = cost != null,
+                monthStartEpochMillis = month.atStartOfDay(zone).toInstant().toEpochMilli(),
+                usageMilliKwh = usageMilli,
+                estimatedCostRupiah = cost,
+                hasUsageData = monthIntervals.isNotEmpty()
             )
-        }.reversed()
+        }.asReversed()
     }
 
 
