@@ -1029,6 +1029,13 @@ private fun ReportsContent(state: TokenTrackUiState) {
             "$direction $formatted dibanding periode sebelumnya"
         }
     }
+    val comparisonHeadline = when {
+        comparisonLabel.startsWith("Naik ") -> comparisonLabel.substringBefore(" dibanding")
+        comparisonLabel.startsWith("Turun ") -> comparisonLabel.substringBefore(" dibanding")
+        comparisonLabel.startsWith("Stabil ") -> comparisonLabel.substringBefore(" dibanding")
+        selectedPeriod == "all" -> "Tidak tersedia"
+        else -> "Data belum cukup"
+    }
     val chartReports = filteredReports.asReversed().let {
         if (selectedPeriod == "all") it.takeLast(12) else it
     }
@@ -1143,8 +1150,12 @@ private fun ReportsContent(state: TokenTrackUiState) {
                 )
                 ReportSummaryCard(
                     title = "Perbandingan",
-                    value = comparisonLabel,
-                    subtitle = "Dibanding periode sebelumnya",
+                    value = comparisonHeadline,
+                    subtitle = if (comparisonHeadline == "Tidak tersedia" || comparisonHeadline == "Data belum cukup") {
+                        "Dibanding periode sebelumnya"
+                    } else {
+                        "Dibanding periode sebelumnya"
+                    },
                     icon = Icons.Default.TrendingUp,
                     iconTint = Color(0xFF875BC0),
                     containerColor = Color(0xFFF1EAFB),
