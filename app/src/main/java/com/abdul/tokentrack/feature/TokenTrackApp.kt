@@ -1152,7 +1152,7 @@ private fun ReportsContent(state: TokenTrackUiState) {
                     title = "Perbandingan",
                     value = comparisonHeadline,
                     subtitle = if (comparisonHeadline == "Tidak tersedia" || comparisonHeadline == "Data belum cukup") {
-                        "Dibanding periode sebelumnya"
+                        "Periode pembanding belum tersedia"
                     } else {
                         "Dibanding periode sebelumnya"
                     },
