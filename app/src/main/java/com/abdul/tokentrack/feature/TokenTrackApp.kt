@@ -77,6 +77,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -803,6 +804,61 @@ private fun formatCompactRupiah(amount: Long): String {
 }
 
 @Composable
+private fun ReportSummaryCard(
+    title: String,
+    value: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconTint: Color,
+    containerColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.heightIn(min = 112.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.72f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(23.dp))
+            }
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+                Text(
+                    value,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 3
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
 private fun MetricCard(title: String, value: String, color: Color, modifier: Modifier = Modifier) {
     Card(modifier, colors = CardDefaults.cardColors(containerColor = color), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -973,6 +1029,13 @@ private fun ReportsContent(state: TokenTrackUiState) {
             "$direction $formatted dibanding periode sebelumnya"
         }
     }
+    val comparisonHeadline = when {
+        comparisonLabel.startsWith("Naik ") -> comparisonLabel.substringBefore(" dibanding")
+        comparisonLabel.startsWith("Turun ") -> comparisonLabel.substringBefore(" dibanding")
+        comparisonLabel.startsWith("Stabil ") -> comparisonLabel.substringBefore(" dibanding")
+        selectedPeriod == "all" -> "Tidak tersedia"
+        else -> "Data belum cukup"
+    }
     val chartReports = filteredReports.asReversed().let {
         if (selectedPeriod == "all") it.takeLast(12) else it
     }
@@ -1049,39 +1112,55 @@ private fun ReportsContent(state: TokenTrackUiState) {
                 },
                 style = MaterialTheme.typography.titleLarge
             )
-            MetricCard(
-                "Total pemakaian",
-                if (hasAnyUsage) "${formatReportKwh(totalUsageMilli)} kWh" else "Belum ada data",
-                SoftBlue,
-                Modifier.fillMaxWidth()
-            )
-            MetricCard(
-                "Estimasi biaya",
-                totalCostLabel,
-                SoftGreen,
-                Modifier.fillMaxWidth()
-            )
-            MetricCard(
-                "Rata-rata pemakaian harian",
-                averageDailyLabel,
-                SoftBlue,
-                Modifier.fillMaxWidth()
-            )
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = SoftGreen)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Perbandingan pemakaian", style = MaterialTheme.typography.titleSmall)
-                    Text(comparisonLabel, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        when (selectedPeriod) {
-                            "6" -> "Dibandingkan dengan 6 bulan sebelumnya"
-                            "12" -> "Dibandingkan dengan 12 bulan sebelumnya"
-                            "year" -> "Dibandingkan dengan tahun ${effectiveYear - 1}"
-                            else -> "Pilih periode terbatas untuk melihat perbandingan"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ReportSummaryCard(
+                    title = "Total pemakaian",
+                    value = if (hasAnyUsage) "${formatReportKwh(totalUsageMilli)} kWh" else "Belum ada data",
+                    subtitle = "Pada periode terpilih",
+                    icon = Icons.Default.Bolt,
+                    iconTint = PrimaryBlue,
+                    containerColor = SoftBlue,
+                    modifier = Modifier.weight(1f)
+                )
+                ReportSummaryCard(
+                    title = "Estimasi biaya",
+                    value = totalCostLabel,
+                    subtitle = "Pada periode terpilih",
+                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    iconTint = Color(0xFF168A58),
+                    containerColor = SoftGreen,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ReportSummaryCard(
+                    title = "Rata-rata harian",
+                    value = averageDailyLabel,
+                    subtitle = "Pemakaian per hari",
+                    icon = Icons.Default.BarChart,
+                    iconTint = PrimaryBlue,
+                    containerColor = SoftBlue,
+                    modifier = Modifier.weight(1f)
+                )
+                ReportSummaryCard(
+                    title = "Perbandingan",
+                    value = comparisonHeadline,
+                    subtitle = if (comparisonHeadline == "Tidak tersedia" || comparisonHeadline == "Data belum cukup") {
+                        "Periode pembanding belum tersedia"
+                    } else {
+                        "Dibanding periode sebelumnya"
+                    },
+                    icon = Icons.Default.TrendingUp,
+                    iconTint = Color(0xFF875BC0),
+                    containerColor = Color(0xFFF1EAFB),
+                    modifier = Modifier.weight(1f)
+                )
             }
             Row(
                 Modifier.fillMaxWidth(),
@@ -2125,6 +2204,35 @@ private fun TransactionCardExpandedPreview() {
             onCardClick = {},
             onEdit = {},
             onDelete = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun ReportsSummaryGridPreview() {
+    val zone = java.time.ZoneId.systemDefault()
+    val now = java.time.LocalDate.now().withDayOfMonth(1)
+    val reports = (0..5).map { offset ->
+        val month = now.minusMonths(offset.toLong())
+        MonthlyReportRowUi(
+            monthLabel = month.month.name,
+            periodLabel = "1 – 27 ${month.month.name}",
+            usageKwh = "68.4 kWh",
+            estimatedCost = "Rp98.800",
+            hasTariff = true,
+            monthStartEpochMillis = month.atStartOfDay(zone).toInstant().toEpochMilli(),
+            usageMilliKwh = 68_400L,
+            estimatedCostRupiah = 98_800L,
+            hasUsageData = true,
+            elapsedMillis = 27L * 86_400_000L
+        )
+    }
+    TokenTrackTheme {
+        ReportsContent(
+            TokenTrackUiState(
+                monthlyReports = reports
+            )
         )
     }
 }
