@@ -77,6 +77,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -803,6 +804,61 @@ private fun formatCompactRupiah(amount: Long): String {
 }
 
 @Composable
+private fun ReportSummaryCard(
+    title: String,
+    value: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconTint: Color,
+    containerColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.heightIn(min = 112.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.72f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(23.dp))
+            }
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+                Text(
+                    value,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 3
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
 private fun MetricCard(title: String, value: String, color: Color, modifier: Modifier = Modifier) {
     Card(modifier, colors = CardDefaults.cardColors(containerColor = color), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1053,43 +1109,47 @@ private fun ReportsContent(state: TokenTrackUiState) {
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                MetricCard(
-                    "Total pemakaian",
-                    if (hasAnyUsage) "${formatReportKwh(totalUsageMilli)} kWh" else "Belum ada data",
-                    SoftBlue,
-                    Modifier.weight(1f)
+                ReportSummaryCard(
+                    title = "Total pemakaian",
+                    value = if (hasAnyUsage) "${formatReportKwh(totalUsageMilli)} kWh" else "Belum ada data",
+                    subtitle = "Pada periode terpilih",
+                    icon = Icons.Default.Bolt,
+                    iconTint = PrimaryBlue,
+                    containerColor = SoftBlue,
+                    modifier = Modifier.weight(1f)
                 )
-                MetricCard(
-                    "Estimasi biaya",
-                    totalCostLabel,
-                    SoftGreen,
-                    Modifier.weight(1f)
+                ReportSummaryCard(
+                    title = "Estimasi biaya",
+                    value = totalCostLabel,
+                    subtitle = "Pada periode terpilih",
+                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    iconTint = Color(0xFF168A58),
+                    containerColor = SoftGreen,
+                    modifier = Modifier.weight(1f)
                 )
             }
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                MetricCard(
-                    "Rata-rata harian",
-                    averageDailyLabel,
-                    SoftBlue,
-                    Modifier.weight(1f)
+                ReportSummaryCard(
+                    title = "Rata-rata harian",
+                    value = averageDailyLabel,
+                    subtitle = "Pemakaian per hari",
+                    icon = Icons.Default.BarChart,
+                    iconTint = PrimaryBlue,
+                    containerColor = SoftBlue,
+                    modifier = Modifier.weight(1f)
                 )
-                Card(
-                    Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF1EAFB)),
-                    shape = RoundedCornerShape(18.dp)
-                ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("Perbandingan", style = MaterialTheme.typography.labelMedium)
-                        Text(
-                            comparisonLabel,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
+                ReportSummaryCard(
+                    title = "Perbandingan",
+                    value = comparisonLabel,
+                    subtitle = "Dibanding periode sebelumnya",
+                    icon = Icons.Default.TrendingUp,
+                    iconTint = Color(0xFF875BC0),
+                    containerColor = Color(0xFFF1EAFB),
+                    modifier = Modifier.weight(1f)
+                )
             }
             Row(
                 Modifier.fillMaxWidth(),
