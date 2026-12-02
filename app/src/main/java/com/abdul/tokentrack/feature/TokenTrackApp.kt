@@ -1049,38 +1049,46 @@ private fun ReportsContent(state: TokenTrackUiState) {
                 },
                 style = MaterialTheme.typography.titleLarge
             )
-            MetricCard(
-                "Total pemakaian",
-                if (hasAnyUsage) "${formatReportKwh(totalUsageMilli)} kWh" else "Belum ada data",
-                SoftBlue,
-                Modifier.fillMaxWidth()
-            )
-            MetricCard(
-                "Estimasi biaya",
-                totalCostLabel,
-                SoftGreen,
-                Modifier.fillMaxWidth()
-            )
-            MetricCard(
-                "Rata-rata pemakaian harian",
-                averageDailyLabel,
-                SoftBlue,
-                Modifier.fillMaxWidth()
-            )
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = SoftGreen)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Perbandingan pemakaian", style = MaterialTheme.typography.titleSmall)
-                    Text(comparisonLabel, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        when (selectedPeriod) {
-                            "6" -> "Dibandingkan dengan 6 bulan sebelumnya"
-                            "12" -> "Dibandingkan dengan 12 bulan sebelumnya"
-                            "year" -> "Dibandingkan dengan tahun ${effectiveYear - 1}"
-                            else -> "Pilih periode terbatas untuk melihat perbandingan"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                MetricCard(
+                    "Total pemakaian",
+                    if (hasAnyUsage) "${formatReportKwh(totalUsageMilli)} kWh" else "Belum ada data",
+                    SoftBlue,
+                    Modifier.weight(1f)
+                )
+                MetricCard(
+                    "Estimasi biaya",
+                    totalCostLabel,
+                    SoftGreen,
+                    Modifier.weight(1f)
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                MetricCard(
+                    "Rata-rata harian",
+                    averageDailyLabel,
+                    SoftBlue,
+                    Modifier.weight(1f)
+                )
+                Card(
+                    Modifier.weight(1f),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF1EAFB)),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("Perbandingan", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            comparisonLabel,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
             Row(
