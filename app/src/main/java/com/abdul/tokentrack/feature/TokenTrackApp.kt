@@ -2136,3 +2136,32 @@ private fun TransactionCardExpandedPreview() {
         )
     }
 }
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun ReportsSummaryGridPreview() {
+    val zone = java.time.ZoneId.systemDefault()
+    val now = java.time.LocalDate.now().withDayOfMonth(1)
+    val reports = (0..5).map { offset ->
+        val month = now.minusMonths(offset.toLong())
+        MonthlyReportRowUi(
+            monthLabel = month.month.name,
+            periodLabel = "1 – 27 ${month.month.name}",
+            usageKwh = "68.4 kWh",
+            estimatedCost = "Rp98.800",
+            hasTariff = true,
+            monthStartEpochMillis = month.atStartOfDay(zone).toInstant().toEpochMilli(),
+            usageMilliKwh = 68_400L,
+            estimatedCostRupiah = 98_800L,
+            hasUsageData = true,
+            elapsedMillis = 27L * 86_400_000L
+        )
+    }
+    TokenTrackTheme {
+        ReportsContent(
+            TokenTrackUiState(
+                monthlyReports = reports
+            )
+        )
+    }
+}
